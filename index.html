@@ -1308,6 +1308,23 @@
 
   // ================== LINE NOTIFICATIONS (สีเขียวน้ำทะเล) ==================
   const LC = '#0F766E';   // สีหลักของข้อความแจ้งซ่อม
+  // กฟส.S ที่ ผจก. ลงทะเบียน “ผจก. (ทุกแผนก)” ใน LINE ได้ — ได้รับแจ้งเตือนของทุกแผนกในสังกัด
+  const MGR_OFFICES = ['กฟส.ป่าซาง', 'กฟส.บ้านโฮ่ง', 'กฟส.ลี้', 'กฟส.บ้านธิ'];
+  function reportUnitId(r) {
+    if (r && r.assignedUnitId) return r.assignedUnitId;
+    const u = RESPONSIBLE_UNITS.find(x => x.name === (r && r.assignedTo));
+    return u ? u.id : 0;
+  }
+  // สำเนาข้อความที่ส่งถึง Admin (การตอบรับ / ขอปิดงาน) ให้ ผจก. ของ กฟส.S ทราบ — ปุ่มพาไปหน้าหน่วยงานแทนหน้า Admin
+  function notifyManagersCopy(report, msg) {
+    const id = reportUnitId(report), name = unitNameOf(id);
+    const office = MGR_OFFICES.find(o => name.endsWith(' ' + o));
+    if (!office) return Promise.resolve(false);
+    const m = JSON.parse(JSON.stringify(msg));
+    m.contents.body.contents.push({ type: 'text', text: '📋 สำเนาถึง ผจก.' + office + ' เพื่อทราบ', size: 'xs', color: '#999999', margin: 'lg', wrap: true });
+    m.contents.footer.contents[0].action = { type: 'uri', label: '🔗 ดูในระบบ (หน่วยงาน)', uri: LINK_TRACKING + '&unit=' + id };
+    return notifyLine({ target: 'managers', unitName: name }, m).catch(() => false);
+  }
 
   // LINE ไม่รับข้อความว่าง — แทนด้วย "-" และตัดความยาว
   function lineTxt(v, max) {
@@ -1380,6 +1397,7 @@
       callouts: [flexCallout('⏳ กรุณาเข้าระบบเพื่อตรวจสอบและอนุมัติ', '#065F46', '#D1FAE5')],
       btnLabel: '🔗 เข้าระบบตรวจสอบ', btnUri: LINK_ADMIN, btnColor: LC
     });
+    notifyManagersCopy(report, msg);
     return notifyLine({ target: 'admins' }, msg);
   }
 
@@ -1400,6 +1418,7 @@
         '\nขั้นต่อไป: หน่วยงานจะแนบรูปหลังการแก้ไขเพื่อขอปิดงาน', R.c, R.b)],
       btnLabel: '🔗 ดูรายละเอียดในระบบ', btnUri: LINK_ADMIN, btnColor: LC
     });
+    notifyManagersCopy(report, msg);
     return notifyLine({ target: 'admins' }, msg);
   }
 
@@ -1989,7 +2008,7 @@
     let h = '<div class="ur-page ur-c-orange">' + topBar('สำหรับ หัวหน้าหน่วยงาน', 'เรื่องแจ้งซ่อมของหน่วยงาน — เลือกหน่วยงาน', "navigateTo('home')") +
       '<div class="ur-body">';
     if (unitAuthed()) h += '<div class="ur-msg s">' + ic('check', 16) + '<div>ยืนยันรหัสผ่านแล้ว — เลือกหน่วยงานได้เลย <span class="nw">ไม่ต้องใส่รหัสซ้ำ</span></div></div>';
-    h += lineJoinHtml('หัวหน้าหน่วยงาน รับแจ้งเตือนเมื่อมีเรื่องมอบหมายให้หน่วยงาน');
+    h += lineJoinHtml('หัวหน้าหน่วยงาน รับแจ้งเตือนเมื่อมีเรื่องมอบหมายให้หน่วยงาน · ผจก.กฟส. เลือก “ผจก. (ทุกแผนก)” เพื่อรับแจ้งเตือนทุกแผนก');
     UNIT_GROUPS.forEach(g => {
       const units = g.ids.map(id => RESPONSIBLE_UNITS.find(u => u.id === id)).filter(Boolean);
       const total = units.reduce((s, u) => s + unitWaiting(u.name).length, 0);
@@ -3568,6 +3587,15 @@
           '<td class="c"><button class="ur-icon-btn danger" title="ลบผู้ใช้นี้" onclick="deleteLineUser(' + ja(m.id) + ')">' + ic('trash', 14) + '</button></td></tr>';
       });
     });
+    // ── ผจก. กฟส.S (รับแจ้งเตือนทุกแผนกในสังกัด) ──
+    h += '<div class="ur-sec-t" style="margin:4px 0 8px">ผจก. กฟส. — ได้รับแจ้งเตือนของทุกแผนกในสังกัด</div><div class="ur-adm-list">' +
+      MGR_OFFICES.map(o => {
+        const ms = users.filter(([, u]) => Array.isArray(u.managerOf) && u.managerOf.includes(o));
+        return '<div class="ur-adm-row" style="align-items:flex-start"><b style="width:118px;flex:none;color:#1E3A5F">ผจก.' + esc(o) + '</b><div style="flex:1;min-width:0">' +
+          (ms.length ? ms.map(([id, u]) => '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><div style="flex:1;min-width:0">' + lineWho(u) + '</div>' +
+              '<button class="ur-icon-btn danger" title="ลบผู้ใช้นี้" onclick="deleteLineUser(' + ja(id) + ')">' + ic('trash', 14) + '</button></div>').join('')
+            : '<span style="color:#EF4444;font-size:12.5px">— ยังไม่มีผู้ลงทะเบียน</span>') + '</div></div>';
+      }).join('') + '</div>';
     h += '<div class="ur-sec-t" style="margin:4px 0 8px">หัวหน้าหน่วยงาน — ได้รับแจ้งเตือนเมื่อมอบหมาย / อนุมัติ / ตีกลับ</div>' +
       '<div class="ur-tblwrap"><table class="ur-tbl"><thead><tr><th>หน่วยงาน</th><th>ชื่อ LINE</th><th class="c">วันที่ลงทะเบียน</th><th class="c">ลบ</th></tr></thead>' +
       '<tbody>' + rows + '</tbody></table></div>';

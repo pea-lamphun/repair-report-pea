@@ -37,15 +37,23 @@ const UNITS = {
   20: 'กฟส.แม่ทา', 21: 'กฟส.นครเจดีย์', 22: 'กฟส.เวียงหนองล่อง', 23: 'กฟส.ทุ่งหัวช้าง', 24: 'กฟส.แม่ตืน',
   25: 'อื่นๆ'
 };
+// mgr: true → กฟส.S มีตัวเลือก “ผจก.” รับแจ้งเตือนของทุกแผนกในสังกัด (เก็บที่ managerOf)
 const GROUPS = [
   { name: 'กฟจ.ลำพูน', ids: [1, 2, 3, 4, 5, 6, 7] },
-  { name: 'กฟส.ป่าซาง', ids: [8, 9, 10] },
-  { name: 'กฟส.บ้านโฮ่ง', ids: [11, 12, 13] },
-  { name: 'กฟส.ลี้', ids: [14, 15, 16] },
-  { name: 'กฟส.บ้านธิ', ids: [17, 18, 19] },
+  { name: 'กฟส.ป่าซาง', ids: [8, 9, 10], mgr: true },
+  { name: 'กฟส.บ้านโฮ่ง', ids: [11, 12, 13], mgr: true },
+  { name: 'กฟส.ลี้', ids: [14, 15, 16], mgr: true },
+  { name: 'กฟส.บ้านธิ', ids: [17, 18, 19], mgr: true },
   { name: 'กฟส.ขนาดเล็ก (XS)', ids: [20, 21, 22, 23, 24] },
   { name: 'อื่นๆ', ids: [25] }
 ];
+const MGR_OFFICES = GROUPS.filter(g => g.mgr).map(g => g.name);
+// การไฟฟ้าที่มี ผจก. รับแจ้งเตือนแทนทุกแผนก (เฉพาะ กฟส.S) — ไม่ใช่ก็คืนค่าว่าง
+function mgrOfficeOfUnit(unitName) {
+  const id = Object.keys(UNITS).find(k => UNITS[k] === unitName);
+  const g = GROUPS.find(x => x.mgr && x.ids.includes(Number(id)));
+  return g ? g.name : '';
+}
 const shortUnit = (id, g) => g.ids.length > 1 && g.name.indexOf('XS') < 0 ? UNITS[id].replace(' ' + g.name, '') : UNITS[id];
 
 // ── Firebase REST (ใช้ Database secret — ข้าม Rules ฝั่งเซิร์ฟเวอร์เท่านั้น) ──
@@ -95,14 +103,18 @@ function groupPicker() {
 function unitPicker(gi) {
   const g = GROUPS[gi];
   if (!g) return groupPicker();
-  return qText('เลือกหน่วยงานที่รับผิดชอบ (' + g.name + ') 👇', g.ids.map(id => ({ label: shortUnit(id, g), data: 'reg=unit&u=' + id, display: UNITS[id] }))
-    .concat([{ label: '« ย้อนกลับ', data: 'reg=start', display: 'ย้อนกลับ' }]));
+  const opts = g.ids.map(id => ({ label: shortUnit(id, g), data: 'reg=unit&u=' + id, display: UNITS[id] }));
+  if (g.mgr) opts.push({ label: 'ผจก. (ทุกแผนก)', data: 'reg=mgr&g=' + gi, display: 'ผจก.' + g.name + ' (รับแจ้งเตือนทุกแผนก)' });
+  return qText('เลือกหน่วยงานที่รับผิดชอบ (' + g.name + ') 👇' + (g.mgr ? '\nผจก. เลือก “ผจก. (ทุกแผนก)” เพื่อรับแจ้งเตือนของทุกแผนกในสังกัด' : ''),
+    opts.concat([{ label: '« ย้อนกลับ', data: 'reg=start', display: 'ย้อนกลับ' }]));
 }
 function statusText(u) {
   if (!u || u.status === 'inactive') return 'ยังไม่ได้ลงทะเบียน\nกด “ลงทะเบียนหน่วยงาน” เพื่อรับแจ้งเตือนเรื่องแจ้งซ่อมของหน่วยงาน';
   const units = Array.isArray(u.unitNames) ? u.unitNames : [];
+  const mgr = Array.isArray(u.managerOf) ? u.managerOf : [];
   return 'ข้อมูลของ ' + (u.displayName || 'ท่าน') + '\n' +
     (units.length ? '🏢 หน่วยงาน:\n' + units.map(n => '• ' + n).join('\n') : '🏢 หน่วยงาน: -') +
+    (mgr.length ? '\n👔 ผจก. (รับแจ้งเตือนทุกแผนก):\n' + mgr.map(n => '• ' + n).join('\n') : '') +
     '\n🔑 สิทธิ์ Admin: ' + (u.isAdmin ? 'ได้รับแล้ว' : u.adminRequested ? 'รอยืนยันจาก จป.วิชาชีพ' : 'ไม่มี');
 }
 
@@ -153,6 +165,16 @@ async function handleEvent(ev) {
       return reply(tok, qText('✅ ลงทะเบียนแล้ว: ' + name + '\nท่านจะได้รับแจ้งเตือนเมื่อมีเรื่องแจ้งซ่อมมอบหมายให้หน่วยงานนี้\n\n' + statusText(u),
         [{ label: 'เพิ่มหน่วยงานอื่น', data: 'reg=start', display: 'เพิ่มหน่วยงานอื่น' }, BTN_STATUS, { label: 'ยกเลิกการลงทะเบียน', text: 'ยกเลิก' }]));
     }
+    if (act === 'mgr') {
+      const g = GROUPS[parseInt(q.get('g'), 10)];
+      if (!g || !g.mgr) return reply(tok, groupPicker());
+      const cur = await loadUser(uid);
+      const list = (cur && cur.status !== 'inactive' && Array.isArray(cur.managerOf) ? cur.managerOf : []).filter(n => n !== g.name).concat([g.name]);
+      const u = await saveUser(uid, { managerOf: list, role: 'ผจก.' });
+      return reply(tok, qText('✅ ลงทะเบียนแล้ว: ผจก.' + g.name + '\nท่านจะได้รับแจ้งเตือนของทุกแผนกในสังกัด (' + g.ids.map(id => shortUnit(id, g)).join(' ') + ')' +
+        ' ทั้งเรื่องที่มอบหมาย การตอบรับ การขอปิดงาน อนุมัติ และตีกลับ\n\n' + statusText(u),
+        [{ label: 'เพิ่มหน่วยงานอื่น', data: 'reg=start', display: 'เพิ่มหน่วยงานอื่น' }, BTN_STATUS, { label: 'ยกเลิกการลงทะเบียน', text: 'ยกเลิก' }]));
+    }
     if (act === 'admin') {
       const u = await saveUser(uid, { adminRequested: true, role: 'จป.วิชาชีพ' });
       return reply(tok, qText(u.isAdmin ? '✅ ท่านมีสิทธิ์ Admin อยู่แล้ว' :
@@ -183,11 +205,14 @@ async function notify(body) {
   if (JSON.stringify(msg).length > 30000) return { success: false, error: 'message too large' };
   const all = Object.values((await db('GET', USERS)) || {}).filter(u => u && u.userId && u.status !== 'inactive');
   let to;
+  const isMgr = (u, office) => !!office && Array.isArray(u.managerOf) && u.managerOf.includes(office);
   if (body.target === 'admins') to = all.filter(u => u.isAdmin === true);
-  else if (body.target === 'unit') {
+  else if (body.target === 'unit' || body.target === 'managers') {
+    // unit = หัวหน้าแผนก + ผจก. ของ กฟส.S นั้น · managers = เฉพาะ ผจก. (สำเนาการตอบรับ/ขอปิดงาน)
     const name = String(body.unitName || '');
     if (!Object.values(UNITS).includes(name)) return { success: false, error: 'unknown unit' };
-    to = all.filter(u => Array.isArray(u.unitNames) && u.unitNames.includes(name));
+    const office = mgrOfficeOfUnit(name);
+    to = all.filter(u => isMgr(u, office) || (body.target === 'unit' && Array.isArray(u.unitNames) && u.unitNames.includes(name)));
   } else return { success: false, error: 'bad target' };
   const ids = [...new Set(to.map(u => u.userId))];
   if (!ids.length) return { success: false, count: 0, error: 'no registered user' };
@@ -220,7 +245,7 @@ module.exports = async function handler(req, res) {
     const configured = { token: !!process.env.LINE_CHANNEL_ACCESS_TOKEN, secret: !!process.env.LINE_CHANNEL_SECRET, db: !!process.env.FIREBASE_DB_SECRET };
     let bot = null;
     if (configured.token) { try { const b = await line('/v2/bot/info', undefined, 'GET'); bot = { basicId: b.basicId, displayName: b.displayName, pictureUrl: b.pictureUrl }; } catch (e) { bot = { error: 'token ใช้ไม่ได้' }; } }
-    return send(res, 200, { ok: true, service: 'repair-report-webhook', configured, bot });
+    return send(res, 200, { ok: true, service: 'repair-report-webhook', version: '1.1.0', configured, bot });
   }
   if (req.method !== 'POST') return send(res, 405, { success: false });
 
