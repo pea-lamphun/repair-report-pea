@@ -1,0 +1,7 @@
+{
+  "name": "repair-report-webhook",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LINE webhook ของระบบแจ้งซ่อม PEA ลำพูน (แยกจากระบบ Unsafe Report)",
+  "engines": { "node": "22.x" }
+}

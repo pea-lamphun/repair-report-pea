@@ -478,6 +478,11 @@
       border:1.5px dashed #FCA5A5;color:var(--ur-ink);text-decoration:none;line-height:1.45;--tc:#DC2626;--tb:#FEE2E2;transition:border-color .15s,background .15s}
     .ur-xlink:hover{border-style:solid;background:#FFFBFB}
     .ur-xlink small{color:var(--ur-ink3);font-size:12.5px}
+    .ur-line-join{display:flex;align-items:center;gap:12px;background:#F0FDF4;border:1.5px solid #86EFAC;border-radius:14px;padding:12px 14px;margin:0 0 14px;line-height:1.45}
+    .ur-line-ic{width:40px;height:40px;border-radius:12px;background:#06C755;color:#fff;font-weight:800;font-size:11px;display:grid;place-items:center;flex:none;letter-spacing:.02em}
+    .ur-adm-list{border:1px solid var(--ur-line);border-radius:12px;margin-bottom:14px;overflow:hidden}
+    .ur-adm-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--ur-line2)}
+    .ur-adm-row:first-child{border-top:0}
     .nw{white-space:nowrap}
     .ur-xlink-ic{width:36px;height:36px;border-radius:11px;background:#FEE2E2;color:#DC2626;display:grid;place-items:center;flex:none}
   </style>
@@ -844,7 +849,10 @@
       emp.peopleStatus = isDenied(e) ? 'denied' : 'error';
       safeRender();
     });
-    adminRefs = [pr];
+    const lr = database.ref(LINE_USERS_PATH);
+    lr.on('value', s => { state.lineUsers = s.val() || {}; state.lineUsersErr = ''; refreshLineModal(); },
+                   e => { state.lineUsersErr = isDenied(e) ? 'denied' : ((e && e.message) || 'error'); console.warn('⚠️ อ่าน LINE Users ไม่ได้:', e && e.message); });
+    adminRefs = [pr, lr];
     if (emp.lookupStatus !== 'ok') loadEmpLookup(true);
     legacyCheck();
   }
@@ -852,6 +860,7 @@
     if (adminRefs) adminRefs.forEach(r => r.off());
     adminRefs = null;
     emp.people = {}; emp.peopleStatus = 'idle'; emp._ix = null;
+    state.lineUsers = {}; state.lineUsersErr = '';
     legacy.status = 'idle'; legacy.list = [];
   }
   function peopleIndex() {
@@ -947,6 +956,7 @@
     'เรียบร้อย', 'งบประมาณ', 'ประจำเดือน', 'วันที่', 'ได้ทันที', 'ไม่ได้', 'รอตอบรับ', 'ให้ตอบรับ', 'ย้ายมาแล้ว', 'ขั้นตอน', 'คู่มือติดตั้ง',
     'ตีกลับแก้ไข', 'หรือข้อเสนอแนะ', 'รหัสผ่าน', 'รหัสซ้ำ', 'ทางเดิน', 'หลอดไฟ', 'ประตู', 'หน้าต่าง', 'โต๊ะทำงาน', 'ลานจอดรถ',
     '(ถ้าจำเป็น)', '(ถ้ามี)',
+    'ลงทะเบียน', 'เพิ่มเพื่อน', 'แจ้งเตือน', 'รอยืนยัน', 'ถอนสิทธิ์', 'ยืนยัน',
     'วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันพฤหัส', 'วันศุกร์', 'วันเสาร์', 'วันอาทิตย์', 'สัปดาห์', 'พรุ่งนี้'
   ].sort((a, b) => b.length - a.length);
   const TH_MONTHS = 'มกราคม|กุมภาพันธ์|มีนาคม|เมษายน|พฤษภาคม|มิถุนายน|กรกฎาคม|สิงหาคม|กันยายน|ตุลาคม|พฤศจิกายน|ธันวาคม';
@@ -998,12 +1008,12 @@
     setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 300); }, 3200);
   }
 
-  // ================== LINE CONFIG ==================
-  // ใช้ LINE OA และ Webhook ชุดเดียวกับระบบ Unsafe Report (ผู้ใช้ LINE ที่ลงทะเบียนไว้แล้ว ใช้ได้ทันที ไม่ต้องลงทะเบียนใหม่)
-  const LINE_CONFIG = {
-    botBasicId: '@339jbzid'
-    // channelAccessToken ย้ายไปเก็บใน Vercel webhook แล้ว
-  };
+  // ================== LINE (แยกจากระบบ Unsafe Report โดยสิ้นเชิง) ==================
+  //  LINE OA ของระบบแจ้งซ่อมเอง · Webhook บน Vercel (repair-report-webhook)
+  //  ผู้ใช้ LINE ลงทะเบียนในแชต OA → เก็บที่ repairLineUsers/ (อ่าน/แก้ได้เฉพาะ Admin)
+  //  หน้าเว็บไม่ส่ง LINE ถึง userId ตรงๆ — สั่งให้ webhook ส่งตามกลุ่ม (Admin / หน่วยงาน) แทน
+  const LINE_USERS_PATH = 'repairLineUsers';
+  const lineBot = { status: 'idle', basicId: '', name: '' };   // ข้อมูล OA สำหรับปุ่มเพิ่มเพื่อน
   
   // ================== STATE ==================
   let state = {
@@ -1242,67 +1252,62 @@
       toast(reportsDenied ? 'อ่านข้อมูลเรื่องแจ้งซ่อมไม่ได้ — ยังไม่ได้ตั้ง Firebase Rules' : 'อ่านข้อมูลเรื่องแจ้งซ่อมไม่ได้: ' + ((err && err.message) || ''), 'e');
       safeRender();
     });
-    database.ref('lineUsers').on('value', snap => {
-      state.lineUsers = snap.val() || {};
-    }, err => console.warn('⚠️ อ่าน LINE users ไม่ได้:', err && err.message));
     console.log('✅ Real-time sync enabled!');
   }
   
   // ================== LINE MESSAGING FUNCTIONS ==================
-  // ส่ง LINE Message ผ่าน Webhook Server ตัวเดียวกับระบบ Unsafe Report (เพื่อหลีกเลี่ยง CORS)
+  // ส่งผ่าน Webhook ของระบบแจ้งซ่อมเอง (repair-report-webhook บน Vercel)
   // ───── ลิงก์เข้าระบบ สำหรับแนบในข้อความแจ้งเตือน LINE ─────
   const SYSTEM_BASE_URL = 'https://pea-lamphun.github.io/repair-report-pea';
   // Admin ต้องล็อกอิน Google ซึ่ง Google ไม่อนุญาตในเบราว์เซอร์ของ LINE
   // openExternalBrowser=1 สั่งให้ LINE เปิดด้วย Chrome/Safari ของเครื่องแทน
   const LINK_ADMIN    = SYSTEM_BASE_URL + '/?openExternalBrowser=1&page=admin';
   const LINK_TRACKING = SYSTEM_BASE_URL + '/?page=tracking';
-  const LINE_WEBHOOK  = 'https://unsafe-report-webhook.vercel.app/api/webhook';
+  const LINE_WEBHOOK  = 'https://repair-report-webhook.vercel.app/api/webhook';
 
-  async function sendLineMessage(userId, message) {
+  // ส่งข้อความถึงกลุ่มผู้รับ — webhook หา userId จากผู้ที่ลงทะเบียนใน LINE ระบบแจ้งซ่อมเอง
+  //  to = { target: 'admins' } หรือ { target: 'unit', unitName: 'ผบส. กฟจ.ลำพูน' }
+  async function notifyLine(to, message) {
     try {
       const response = await fetch(LINE_WEBHOOK, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'sendMessage', userId: userId, message: message })
+        body: JSON.stringify(Object.assign({ action: 'notify', message: message }, to))
       });
       const result = await response.json();
-      console.log('📤 Webhook response:', result);
+      console.log('📤 LINE →', to.target, to.unitName || '', result);
       return result.success === true;
     } catch (error) {
-      console.error('Failed to send LINE message via webhook:', error);
+      console.error('ส่ง LINE ผ่าน webhook ไม่สำเร็จ:', error);
       return false;
     }
+  }
+  function unitNameOf(unitId) { const u = RESPONSIBLE_UNITS.find(x => x.id === unitId); return u ? u.name : ''; }
+  // ข้อมูล LINE OA (สำหรับปุ่มเพิ่มเพื่อน) — ถามจาก webhook ครั้งเดียว
+  async function loadLineBot() {
+    if (lineBot.status !== 'idle') return;
+    lineBot.status = 'loading';
+    try {
+      const r = await (await fetch(LINE_WEBHOOK)).json();
+      if (r && r.bot && r.bot.basicId) { lineBot.basicId = r.bot.basicId; lineBot.name = r.bot.displayName || ''; lineBot.status = 'ok'; }
+      else lineBot.status = 'none';
+    } catch (e) { lineBot.status = 'none'; }
+    if (lineBot.status === 'ok') { refreshLineModal(); safeRender(); }
+  }
+  function lineAddUrl() { return lineBot.basicId ? 'https://line.me/R/ti/p/' + encodeURIComponent(lineBot.basicId) : ''; }
+  // ปุ่ม/คำแนะนำเพิ่มเพื่อน LINE ระบบแจ้งซ่อม (แสดงเมื่อรู้ basicId แล้ว)
+  function lineJoinHtml(forWho) {
+    setTimeout(loadLineBot, 0);
+    const url = lineAddUrl();
+    if (!url) return '';
+    return '<div class="ur-line-join"><span class="ur-line-ic">LINE</span><div style="flex:1;min-width:0">' +
+      '<b>รับแจ้งเตือนทาง LINE ระบบแจ้งซ่อม</b><div class="ur-hint" style="margin:0">' + esc(forWho) +
+      ' — เพิ่มเพื่อน <span class="ur-mono">' + esc(lineBot.basicId) + '</span> แล้วพิมพ์ “ลงทะเบียน”</div></div>' +
+      '<a class="ur-btn sm" style="--tc:#06C755;--tg:rgba(6,199,85,.35)" href="' + esc(url) + '" target="_blank" rel="noopener">เพิ่มเพื่อน</a></div>';
   }
 
-  // ================== LINE NOTIFICATIONS (สีเขียวน้ำทะเล แยกจากรายงานความปลอดภัย) ==================
+  // ================== LINE NOTIFICATIONS (สีเขียวน้ำทะเล) ==================
   const LC = '#0F766E';   // สีหลักของข้อความแจ้งซ่อม
-  // หา LINE User ที่เป็น Admin (จป.วิชาชีพ)
-  function getAdminLineUsers() {
-    return Object.values(state.lineUsers || {}).filter(u => u && u.isAdmin === true);
-  }
-  // หา LINE User ของหน่วยงาน — รองรับแบบเก่า (unitId) และแบบใหม่ (unitNames, unitName)
-  function getUnitLineUsers(unitId) {
-    const unit = RESPONSIBLE_UNITS.find(u => u.id === unitId);
-    if (!unit) return [];
-    return Object.values(state.lineUsers || {}).filter(u => {
-      if (!u) return false;
-      if (Array.isArray(u.unitNames)) return u.unitNames.includes(unit.name);
-      if (u.unitName) return u.unitName === unit.name;
-      if (u.unitId) return u.unitId === unitId;
-      return false;
-    });
-  }
-  async function pushToUsers(users, message) {
-    let ok = false;
-    for (const u of users) {
-      const id = u.odUserId || u.userId;
-      if (!id) continue;
-      const sent = await sendLineMessage(id, message);
-      if (sent) ok = true;
-      console.log('📤 LINE →', u.displayName || id, sent ? 'สำเร็จ' : 'ไม่สำเร็จ');
-    }
-    return ok;
-  }
 
   // LINE ไม่รับข้อความว่าง — แทนด้วย "-" และตัดความยาว
   function lineTxt(v, max) {
@@ -1350,8 +1355,6 @@
 
   // แจ้ง Admin เมื่อมีเรื่องแจ้งซ่อมใหม่
   async function notifyAdminNewReport(report) {
-    const admins = getAdminLineUsers();
-    if (admins.length === 0) { console.log('⚠️ ไม่มี Admin LINE User ลงทะเบียน'); return false; }
     const fields = [flexField('📅 วันที่พบ', fmtDate(report.incidentDate), LC)];
     flexSubject(report, LC).forEach(f => fields.push(f));
     fields.push(flexField('📝 เรื่องที่แจ้ง', report.description, LC, { max: 150, size: 'sm', vcolor: '#666666' }));
@@ -1362,13 +1365,11 @@
       callouts: [flexCallout('⏳ กรุณาเข้าระบบเพื่อมอบหมายหน่วยงาน', '#B45309', '#FEF3C7')],
       btnLabel: '🔗 เข้าระบบมอบหมายงาน', btnUri: LINK_ADMIN, btnColor: LC
     });
-    return pushToUsers(admins, msg);
+    return notifyLine({ target: 'admins' }, msg);
   }
 
   // แจ้ง Admin เมื่อหน่วยงานแนบรูปขอปิดงาน (รออนุมัติ)
   async function notifyAdminPendingApproval(report) {
-    const admins = getAdminLineUsers();
-    if (admins.length === 0) { console.log('⚠️ ไม่มี Admin LINE User ลงทะเบียน'); return false; }
     const fields = [flexField('🏢 หน่วยงานที่แก้ไข', report.assignedTo, LC)];
     fields.push(flexField('📍 พื้นที่/สถานที่', report.location, LC));
     fields.push(flexField('📷 สิ่งที่แนบ', attachSummary(report), LC));
@@ -1379,13 +1380,11 @@
       callouts: [flexCallout('⏳ กรุณาเข้าระบบเพื่อตรวจสอบและอนุมัติ', '#065F46', '#D1FAE5')],
       btnLabel: '🔗 เข้าระบบตรวจสอบ', btnUri: LINK_ADMIN, btnColor: LC
     });
-    return pushToUsers(admins, msg);
+    return notifyLine({ target: 'admins' }, msg);
   }
 
   // แจ้ง Admin เมื่อหัวหน้าหน่วยงานตอบรับเรื่อง
   async function notifyAdminRepairResponse(report) {
-    const admins = getAdminLineUsers();
-    if (admins.length === 0) { console.log('⚠️ ไม่มี Admin LINE User ลงทะเบียน'); return false; }
     const R = REPAIR_RESP[report.repairResponse] || REPAIR_RESP.fix_now;
     const fields = [
       flexField('🏢 หน่วยงาน', report.assignedTo, LC),
@@ -1401,13 +1400,12 @@
         '\nขั้นต่อไป: หน่วยงานจะแนบรูปหลังการแก้ไขเพื่อขอปิดงาน', R.c, R.b)],
       btnLabel: '🔗 ดูรายละเอียดในระบบ', btnUri: LINK_ADMIN, btnColor: LC
     });
-    return pushToUsers(admins, msg);
+    return notifyLine({ target: 'admins' }, msg);
   }
 
   // แจ้งหัวหน้าหน่วยงานเมื่อได้รับมอบหมายงาน
   async function sendNewReportNotification(report, unitId) {
-    const users = getUnitLineUsers(unitId);
-    if (users.length === 0) { console.log('No LINE user registered for unit:', unitId); return false; }
+    if (!unitNameOf(unitId)) return false;
     const fields = [flexField('📅 วันที่พบ', fmtDate(report.incidentDate), LC)];
     fields.push(flexField('📍 พื้นที่/สถานที่', report.location, LC));
     fields.push(flexField('📝 เรื่องที่แจ้ง', report.description, LC, { max: 300 }));
@@ -1418,12 +1416,11 @@
       btnLabel: '🔗 เข้าระบบตอบรับ', btnUri: LINK_TRACKING + '&unit=' + unitId, btnColor: LC,
       footNote: '⚠️ กรุณาตอบรับภายใน 7 วัน'
     });
-    return pushToUsers(users, msg);
+    return notifyLine({ target: 'unit', unitName: unitNameOf(unitId) }, msg);
   }
 
   async function sendApprovedNotification(report, unitId) {
-    const users = getUnitLineUsers(unitId);
-    if (users.length === 0) return false;
+    if (!unitNameOf(unitId)) return false;
     const msg = flexMessage({
       alt: '✅ อนุมัติปิดงาน ' + report.reportNumber,
       head: '✅ อนุมัติปิดงาน (แจ้งซ่อม/ข้อเสนอแนะ)', headColor: '#059669', number: report.reportNumber,
@@ -1431,12 +1428,11 @@
       callouts: [flexCallout('✅ การแก้ไขของท่านผ่านการตรวจสอบแล้ว\nขอบคุณที่ช่วยดูแลสถานที่ทำงานครับ', '#065F46', '#D1FAE5')],
       btnLabel: '🔗 ดูรายละเอียดในระบบ', btnUri: LINK_TRACKING + '&unit=' + unitId, btnColor: '#10B981'
     });
-    return pushToUsers(users, msg);
+    return notifyLine({ target: 'unit', unitName: unitNameOf(unitId) }, msg);
   }
 
   async function sendReturnedNotification(report, unitId, returnReason) {
-    const users = getUnitLineUsers(unitId);
-    if (users.length === 0) return false;
+    if (!unitNameOf(unitId)) return false;
     const msg = flexMessage({
       alt: '↩️ ตีกลับเรื่องแจ้งซ่อม ' + report.reportNumber,
       head: '↩️ แจ้งซ่อม/ข้อเสนอแนะ ถูกตีกลับ', headColor: '#F59E0B', number: report.reportNumber,
@@ -1444,7 +1440,7 @@
       callouts: [flexCallout('📌 กรุณาแนบรูปใหม่อีกครั้ง', '#92400E', '#FEF3C7')],
       btnLabel: '🔗 แนบรูปใหม่', btnUri: LINK_TRACKING + '&unit=' + unitId, btnColor: '#F59E0B'
     });
-    return pushToUsers(users, msg);
+    return notifyLine({ target: 'unit', unitName: unitNameOf(unitId) }, msg);
   }
 
 
@@ -1718,6 +1714,14 @@
       h += '<div class="ur-msg e">' + ic('warn', 17) + '<div><b>ยังอ่าน/เขียนข้อมูลแจ้งซ่อมไม่ได้</b> — ต้องเพิ่ม Firebase Rules ของ <span class="ur-mono">repairs</span> ก่อน ตามคู่มือติดตั้ง แล้วโหลดหน้าใหม่</div></div>';
     }
     h += legacyCardHtml();
+    if (state.lineUsersErr === 'denied') {
+      h += '<div class="ur-msg e">' + ic('warn', 17) + '<div><b>ยังอ่านรายชื่อ LINE ระบบแจ้งซ่อมไม่ได้</b> — ต้องเพิ่ม Firebase Rules ของ <span class="ur-mono">repairLineUsers</span> ก่อน</div></div>';
+    } else if (adminRefs && !Object.values(state.lineUsers || {}).some(u => u && u.isAdmin === true && u.status !== 'inactive')) {
+      const req = Object.values(state.lineUsers || {}).filter(u => u && u.adminRequested && !u.isAdmin).length;
+      h += '<div class="ur-msg w">' + ic('warn', 17) + '<div style="flex:1"><b>ยังไม่มี Admin ใน LINE ระบบแจ้งซ่อม</b> — จป.วิชาชีพ จะยังไม่ได้รับแจ้งเตือนเรื่องใหม่' +
+        (req ? '<br>มีคำขอสิทธิ์ Admin ' + req + ' คน รอยืนยัน' : '<br>เพิ่มเพื่อน LINE ระบบแจ้งซ่อม → พิมพ์ “ลงทะเบียน” → เลือก “จป.วิชาชีพ (Admin)”') +
+        '<div style="margin-top:8px"><button class="ur-btn sm" style="--tc:#B45309;--tg:rgba(180,83,9,.35)" onclick="showLineUserModal()">' + ic('send', 15) + ' เปิด LINE Users</button></div></div></div>';
+    }
     if (repairNew.length) {
       h += '<div class="ur-card ur-alert-card" style="--tc:#0F766E;--tb:#CCFBF1;border-color:#99F6E4">' +
         '<div class="ur-sec"><div class="ur-sec-ic">' + ic('wrench', 18) + '</div><div style="flex:1"><div class="ur-sec-t">หน่วยงานตอบรับเรื่องแจ้งซ่อม/ข้อเสนอแนะ</div>' +
@@ -1749,7 +1753,7 @@
     // ── 3) เรื่องเข้าที่ประชุมผู้บริหารประจำเดือน ──
     h += renderMeetingSection();
 
-    h += '<div class="ur-msg i" style="margin-top:18px">' + ic('info', 16) + '<div>รายชื่อผู้แจ้ง · LINE Users · รายชื่อ Admin · <span class="nw">รหัสหัวหน้าหน่วยงาน</span> <b>ใช้ร่วมกับระบบ Unsafe Report</b> — เพิ่ม/แก้ไขรายชื่อพนักงาน ได้ที่เมนู <span class="nw">“จัดการรายชื่อ”</span> ของระบบ Unsafe Report</div></div>';
+    h += '<div class="ur-msg i" style="margin-top:18px">' + ic('info', 16) + '<div>รายชื่อพนักงาน · รายชื่อ Admin (Google) · <span class="nw">รหัสหัวหน้าหน่วยงาน</span> <b>ใช้ร่วมกับระบบ Unsafe Report</b> — เพิ่ม/แก้ไขรายชื่อพนักงาน ได้ที่เมนู <span class="nw">“จัดการรายชื่อ”</span> ของระบบ Unsafe Report · ส่วน <b>LINE แยกเป็นของระบบแจ้งซ่อมเอง</b></div></div>';
     h += '</div></div>';
     setTimeout(checkRepairPopup, 0);
     return h;
@@ -1985,6 +1989,7 @@
     let h = '<div class="ur-page ur-c-orange">' + topBar('สำหรับ หัวหน้าหน่วยงาน', 'เรื่องแจ้งซ่อมของหน่วยงาน — เลือกหน่วยงาน', "navigateTo('home')") +
       '<div class="ur-body">';
     if (unitAuthed()) h += '<div class="ur-msg s">' + ic('check', 16) + '<div>ยืนยันรหัสผ่านแล้ว — เลือกหน่วยงานได้เลย <span class="nw">ไม่ต้องใส่รหัสซ้ำ</span></div></div>';
+    h += lineJoinHtml('หัวหน้าหน่วยงาน รับแจ้งเตือนเมื่อมีเรื่องมอบหมายให้หน่วยงาน');
     UNIT_GROUPS.forEach(g => {
       const units = g.ids.map(id => RESPONSIBLE_UNITS.find(u => u.id === id)).filter(Boolean);
       const total = units.reduce((s, u) => s + unitWaiting(u.name).length, 0);
@@ -3515,63 +3520,96 @@
     }
   }
 
-  // ================== LINE Users (แยกตามหน่วยงาน) ==================
-  function showLineUserModal() {
-    closeLineUserModal();
-    const users = Object.entries(state.lineUsers || {}).filter(e => e[1]);
+  // ================== LINE Users ของระบบแจ้งซ่อม (แยกตามหน่วยงาน) ==================
+  function lineWho(u) {
+    const pic = safeUrl(u.pictureUrl);
+    return '<div style="display:flex;align-items:center;gap:8px">' +
+      (pic ? '<img src="' + esc(pic) + '" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover;flex:none" onerror="this.style.visibility=\'hidden\'">'
+           : '<span style="width:32px;height:32px;border-radius:50%;background:#E5E7EB;display:grid;place-items:center;flex:none">' + ic('user', 16) + '</span>') +
+      '<div><div style="font-weight:600;font-size:13px">' + esc(u.displayName || '-') + (u.isAdmin === true ? ' <span class="ur-chip sm info">Admin</span>' : '') + '</div>' +
+      '<div style="font-size:11.5px;color:#6B7280">' + esc(u.role || 'หัวหน้าหน่วยงาน') + '</div></div></div>';
+  }
+  function lineUserModalBody() {
+    if (state.lineUsersErr === 'denied') {
+      return '<div class="ur-msg e">' + ic('warn', 17) + '<div><b>ยังอ่านรายชื่อ LINE Users ไม่ได้</b> — ต้องเพิ่ม Firebase Rules ของ <span class="ur-mono">repairLineUsers</span> ก่อน</div></div>';
+    }
+    const users = Object.entries(state.lineUsers || {}).filter(e => e[1] && e[1].status !== 'inactive');
     const unitMap = {};
     RESPONSIBLE_UNITS.forEach(u => { unitMap[u.name] = []; });
     users.forEach(([id, u]) => {
-      const names = Array.isArray(u.unitNames) ? u.unitNames : (Array.isArray(u.units) ? u.units.map(x => x && x.name) : (u.unitName ? [u.unitName] : []));
-      const valid = names.filter(n => unitMap[n]);
-      if (!valid.length) unitMap['อื่นๆ'].push({ id, u });
-      else valid.forEach(n => unitMap[n].push({ id, u }));
+      (Array.isArray(u.unitNames) ? u.unitNames : []).filter(n => unitMap[n]).forEach(n => unitMap[n].push({ id, u }));
     });
+    // ── Admin และคำขอสิทธิ์ Admin ──
+    const adm = users.filter(([, u]) => u.isAdmin === true || u.adminRequested === true)
+      .sort((a, b) => (b[1].adminRequested && !b[1].isAdmin) - (a[1].adminRequested && !a[1].isAdmin));
+    let h = lineJoinHtml('สำหรับหัวหน้าหน่วยงาน และ จป.วิชาชีพ');
+    h += '<div class="ur-sec-t" style="margin:4px 0 8px">จป.วิชาชีพ (Admin) — ได้รับแจ้งเตือนเรื่องใหม่ / การตอบรับ / รออนุมัติ</div>';
+    h += adm.length ? '<div class="ur-adm-list">' + adm.map(([id, u]) =>
+        '<div class="ur-adm-row"><div style="flex:1;min-width:0">' + lineWho(u) +
+          '<div class="ur-hint" style="margin:2px 0 0 40px">ลงทะเบียน ' + esc(fmtDT(u.registeredAt)) + (u.isAdmin === true ? '' : ' · <b style="color:#B45309">รอยืนยัน</b>') + '</div></div>' +
+        (u.isAdmin === true
+          ? '<button class="ur-btn ghost xs" style="--tc:#B91C1C;white-space:nowrap" onclick="setLineAdmin(' + ja(id) + ',false)">ถอนสิทธิ์</button>'
+          : '<button class="ur-btn xs" style="--tc:#059669;white-space:nowrap" onclick="setLineAdmin(' + ja(id) + ',true)">' + ic('check', 13) + ' ยืนยัน Admin</button>') +
+        '</div>').join('') + '</div>'
+      : '<div class="ur-msg w">' + ic('warn', 16) + '<div>ยังไม่มี Admin — ในแชต LINE ระบบแจ้งซ่อม พิมพ์ “ลงทะเบียน” แล้วเลือก “จป.วิชาชีพ (Admin)” จากนั้นกด “ยืนยัน Admin” ที่นี่</div></div>';
+    // ── แยกตามหน่วยงาน ──
     const names = RESPONSIBLE_UNITS.map(u => u.name);
-    const reg = names.filter(n => unitMap[n].length).length;
     let rows = '';
     names.forEach(n => {
       const ms = unitMap[n];
       if (!ms.length) {
-        rows += '<tr><td style="font-weight:700;color:#9B1C1C;background:#FFF5F5;white-space:nowrap">' + esc(n) + '</td><td colspan="4" style="color:#EF4444;font-size:12.5px">— ยังไม่มีผู้ลงทะเบียน</td></tr>';
+        rows += '<tr><td style="font-weight:700;color:#9B1C1C;background:#FFF5F5;white-space:nowrap">' + esc(n) + '</td><td colspan="3" style="color:#EF4444;font-size:12.5px">— ยังไม่มีผู้ลงทะเบียน</td></tr>';
         return;
       }
       ms.forEach((m, i) => {
-        const u = m.u;
-        const pic = safeUrl(u.pictureUrl);
-        const who = '<div style="display:flex;align-items:center;gap:8px">' +
-          (pic ? '<img src="' + esc(pic) + '" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover;flex:none" onerror="this.style.visibility=\'hidden\'">'
-               : '<span style="width:32px;height:32px;border-radius:50%;background:#E5E7EB;display:grid;place-items:center;flex:none">' + ic('user', 16) + '</span>') +
-          '<div><div style="font-weight:600;font-size:13px">' + esc(u.displayName || '-') + (u.isAdmin === true ? ' <span class="ur-chip sm info">Admin</span>' : '') + '</div>' +
-          '<div style="font-size:11.5px;color:#6B7280">' + esc(u.role || 'หัวหน้าหน่วยงาน') + '</div></div></div>';
         rows += '<tr>' + (i === 0 ? '<td rowspan="' + ms.length + '" style="font-weight:700;color:#1E3A5F;background:#EFF6FF;white-space:nowrap;vertical-align:middle">' + esc(n) + '</td>' : '') +
-          '<td>' + who + '</td>' +
-          '<td class="c">' + (u.status === 'active' ? '<span class="ur-chip sm ok">Active</span>' : '<span class="ur-chip sm mute">Inactive</span>') + '</td>' +
-          '<td class="muted c" style="white-space:nowrap">' + esc(fmtDT(u.registeredAt)) + '</td>' +
+          '<td>' + lineWho(m.u) + '</td>' +
+          '<td class="muted c" style="white-space:nowrap">' + esc(fmtDT(m.u.registeredAt)) + '</td>' +
           '<td class="c"><button class="ur-icon-btn danger" title="ลบผู้ใช้นี้" onclick="deleteLineUser(' + ja(m.id) + ')">' + ic('trash', 14) + '</button></td></tr>';
       });
     });
-    openModal({ id: 'lineUserModal', wide: true, title: '💬 LINE Users แยกตามหน่วยงาน (ใช้ร่วมกับระบบ Unsafe Report)',
-      sub: '✅ ลงทะเบียนแล้ว ' + reg + ' หน่วยงาน · ❌ ยังไม่ลงทะเบียน ' + (names.length - reg) + ' หน่วยงาน · 👥 ทั้งหมด ' + users.length + ' คน',
-      body: '<div class="ur-tblwrap"><table class="ur-tbl"><thead><tr><th>หน่วยงาน</th><th>ชื่อ LINE</th><th class="c">สถานะ</th><th class="c">วันที่ลงทะเบียน</th><th class="c">ลบ</th></tr></thead>' +
-        '<tbody>' + rows + '</tbody></table></div>',
+    h += '<div class="ur-sec-t" style="margin:4px 0 8px">หัวหน้าหน่วยงาน — ได้รับแจ้งเตือนเมื่อมอบหมาย / อนุมัติ / ตีกลับ</div>' +
+      '<div class="ur-tblwrap"><table class="ur-tbl"><thead><tr><th>หน่วยงาน</th><th>ชื่อ LINE</th><th class="c">วันที่ลงทะเบียน</th><th class="c">ลบ</th></tr></thead>' +
+      '<tbody>' + rows + '</tbody></table></div>';
+    return h;
+  }
+  function lineUserModalSub() {
+    const users = Object.values(state.lineUsers || {}).filter(u => u && u.status !== 'inactive');
+    const reg = RESPONSIBLE_UNITS.filter(x => users.some(u => Array.isArray(u.unitNames) && u.unitNames.includes(x.name))).length;
+    return '✅ ลงทะเบียนแล้ว ' + reg + ' หน่วยงาน · ❌ ยังไม่ลงทะเบียน ' + (RESPONSIBLE_UNITS.length - reg) + ' หน่วยงาน · 👥 ทั้งหมด ' + users.length + ' คน';
+  }
+  function showLineUserModal() {
+    closeLineUserModal();
+    loadLineBot();
+    openModal({ id: 'lineUserModal', wide: true, title: '💬 LINE Users ของระบบแจ้งซ่อม',
+      sub: lineUserModalSub(), body: lineUserModalBody(),
       foot: '<button class="ur-btn neutral" onclick="closeLineUserModal()">ปิด</button>' });
   }
+  // ข้อมูลเปลี่ยน (มีคนลงทะเบียนใหม่ / ยืนยัน Admin) → วาดหน้าต่างใหม่ถ้าเปิดอยู่
+  function refreshLineModal() { if (document.getElementById('lineUserModal')) showLineUserModal(); }
   function closeLineUserModal() { closeModal('lineUserModal'); }
+  async function setLineAdmin(id, on) {
+    const u = (state.lineUsers || {})[id];
+    if (!u) return;
+    if (!confirm((on ? 'ยืนยันให้ “' : 'ถอนสิทธิ์ Admin ของ “') + (u.displayName || id) + '”' +
+      (on ? ' เป็น Admin (จป.วิชาชีพ)?\n\nจะได้รับแจ้งเตือน LINE ทุกเรื่องใหม่ การตอบรับ และเรื่องรออนุมัติ' : '?'))) return;
+    try {
+      await database.ref(LINE_USERS_PATH + '/' + id).update({ isAdmin: !!on, adminRequested: false, role: on ? 'จป.วิชาชีพ' : (Array.isArray(u.unitNames) && u.unitNames.length ? 'หัวหน้าหน่วยงาน' : 'จป.วิชาชีพ'), updatedAt: new Date().toISOString() });
+      toast(on ? 'ยืนยัน Admin แล้ว' : 'ถอนสิทธิ์ Admin แล้ว');
+    } catch (e) { alert('❌ บันทึกไม่สำเร็จ: ' + (e && e.message)); }
+  }
   async function deleteLineUser(id) {
     const u = (state.lineUsers || {})[id];
     if (!u) return;
-    if (!confirm('ต้องการลบ "' + (u.displayName || id) + '" ออกจากระบบหรือไม่?\n\n• ผู้ใช้จะไม่ได้รับ LINE ทั้งระบบแจ้งซ่อมและระบบ Unsafe Report\n• ผู้ใช้จะต้องลงทะเบียนใหม่')) return;
+    if (!confirm('ต้องการลบ "' + (u.displayName || id) + '" ออกจาก LINE ระบบแจ้งซ่อมหรือไม่?\n\n• ผู้ใช้จะไม่ได้รับแจ้งเตือนเรื่องแจ้งซ่อม\n• ต้องพิมพ์ “ลงทะเบียน” ในแชต LINE ใหม่')) return;
     try {
-      await database.ref('lineUsers/' + id).remove();
-      delete state.lineUsers[id];
-      showLineUserModal();
+      await database.ref(LINE_USERS_PATH + '/' + id).remove();
       toast('ลบผู้ใช้สำเร็จ');
     } catch (e) {
       alert('❌ เกิดข้อผิดพลาด: ' + (e && e.message));
     }
   }
-  
+
   // ดาวน์โหลดรูปภาพ
   async function downloadImage(imageUrl, filename) {
     try {
