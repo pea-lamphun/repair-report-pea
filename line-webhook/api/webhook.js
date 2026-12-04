@@ -118,14 +118,14 @@ function statusText(u) {
     '\n🔑 สิทธิ์ Admin: ' + (u.isAdmin ? 'ได้รับแล้ว' : u.adminRequested ? 'รอยืนยันจาก จป.วิชาชีพ' : 'ไม่มี');
 }
 
-// มีคนลงทะเบียนเป็น Admin ใหม่ → แจ้ง Admin เดิมทุกคน (กันคนแปลกหน้ามาเป็น Admin โดยไม่มีใครรู้)
+// มีคำขอสิทธิ์ Admin ใหม่ → แจ้ง Admin เดิมทุกคนให้ไปกดยืนยันในหน้าเว็บ
 async function alertOtherAdmins(uid, u) {
   const ids = Object.values((await db('GET', USERS)) || {})
     .filter(x => x && x.userId && x.userId !== uid && x.isAdmin === true && x.status !== 'inactive').map(x => x.userId);
   if (!ids.length) return;
   await line('/v2/bot/message/multicast', { to: ids.slice(0, 500), messages: [qText(
-    '🔔 มีผู้ลงทะเบียนเป็น Admin ใหม่ใน LINE ระบบแจ้งซ่อม\n👤 ' + (u.displayName || '-') +
-    '\n\nถ้าไม่รู้จัก ถอนสิทธิ์หรือลบได้ที่หน้าเว็บ Admin → LINE Users', [{ label: 'เปิดหน้า Admin', uri: SITE + '/?openExternalBrowser=1&page=admin' }])] });
+    '📨 มีคำขอสิทธิ์ Admin ใหม่ใน LINE ระบบแจ้งซ่อม\n👤 ' + (u.displayName || '-') +
+    '\n\nถ้าเป็น จป.วิชาชีพ กด “ยืนยัน Admin” ได้ที่หน้าเว็บ Admin → LINE Users', [{ label: 'เปิดหน้า Admin', uri: SITE + '/?openExternalBrowser=1&page=admin' }])] });
 }
 
 async function getProfile(userId) {
@@ -186,13 +186,13 @@ async function handleEvent(ev) {
         [{ label: 'เพิ่มหน่วยงานอื่น', data: 'reg=start', display: 'เพิ่มหน่วยงานอื่น' }, BTN_STATUS, { label: 'ยกเลิกการลงทะเบียน', text: 'ยกเลิก' }]));
     }
     if (act === 'admin') {
-      // ลงทะเบียนเป็น Admin ได้ทันที (ไม่ต้องรอยืนยัน) — แจ้ง Admin คนอื่นให้ทราบ ถ้าไม่รู้จักลบได้ที่หน้าเว็บ
+      // ขอสิทธิ์ Admin → ต้องให้ Admin ยืนยันในหน้าเว็บ (หน่วยงาน / ผจก. ไม่ต้องยืนยัน) · แจ้ง Admin เดิมใน LINE ให้ไปกดยืนยัน
       const cur = await loadUser(uid);
-      const was = !!(cur && cur.status !== 'inactive' && cur.isAdmin === true);
-      const u = await saveUser(uid, { isAdmin: true, adminRequested: false, role: 'จป.วิชาชีพ' });
-      if (!was) await alertOtherAdmins(uid, u).catch(e => console.error('alert admins', e && e.message));
-      return reply(tok, qText((was ? '✅ ท่านเป็น Admin อยู่แล้ว' : '✅ ลงทะเบียนเป็น Admin (จป.วิชาชีพ) แล้ว') +
-        '\nจะได้รับแจ้งเตือนเรื่องแจ้งซ่อมใหม่ การตอบรับของหน่วยงาน และเรื่องรออนุมัติปิดงาน\n\n' + statusText(u), [BTN_STATUS, BTN_REPORT]));
+      const active = cur && cur.status !== 'inactive';
+      if (active && cur.isAdmin === true) return reply(tok, qText('✅ ท่านเป็น Admin อยู่แล้ว\n\n' + statusText(cur), [BTN_STATUS]));
+      const u = await saveUser(uid, { adminRequested: true, role: 'จป.วิชาชีพ' });
+      if (!(active && cur.adminRequested)) await alertOtherAdmins(uid, u).catch(e => console.error('alert admins', e && e.message));
+      return reply(tok, qText('📨 ส่งคำขอสิทธิ์ Admin แล้ว\nรอ จป.วิชาชีพ กด “ยืนยัน Admin” ในหน้าเว็บระบบแจ้งซ่อม แล้วท่านจะได้รับแจ้งเตือนของ Admin', [BTN_STATUS]));
     }
     if (act === 'cancel') {
       await db('DELETE', userKey(uid));
@@ -259,7 +259,7 @@ module.exports = async function handler(req, res) {
     const configured = { token: !!process.env.LINE_CHANNEL_ACCESS_TOKEN, secret: !!process.env.LINE_CHANNEL_SECRET, db: !!process.env.FIREBASE_DB_SECRET };
     let bot = null;
     if (configured.token) { try { const b = await line('/v2/bot/info', undefined, 'GET'); bot = { basicId: b.basicId, displayName: b.displayName, pictureUrl: b.pictureUrl }; } catch (e) { bot = { error: 'token ใช้ไม่ได้' }; } }
-    return send(res, 200, { ok: true, service: 'repair-report-webhook', version: '1.2.0', configured, bot });
+    return send(res, 200, { ok: true, service: 'repair-report-webhook', version: '1.3.0', configured, bot });
   }
   if (req.method !== 'POST') return send(res, 405, { success: false });
 

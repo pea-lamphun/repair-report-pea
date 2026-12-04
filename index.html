@@ -1738,8 +1738,15 @@
     } else if (adminRefs && !Object.values(state.lineUsers || {}).some(u => u && u.isAdmin === true && u.status !== 'inactive')) {
       const req = Object.values(state.lineUsers || {}).filter(u => u && u.adminRequested && !u.isAdmin).length;
       h += '<div class="ur-msg w">' + ic('warn', 17) + '<div style="flex:1"><b>ยังไม่มี Admin ใน LINE ระบบแจ้งซ่อม</b> — จป.วิชาชีพ จะยังไม่ได้รับแจ้งเตือนเรื่องใหม่' +
-        (req ? '<br>มีคำขอสิทธิ์ Admin ' + req + ' คน รอยืนยัน' : '<br>เพิ่มเพื่อน LINE ระบบแจ้งซ่อม → พิมพ์ “ลงทะเบียน” → เลือก “จป.วิชาชีพ (Admin)” จะเป็น Admin ทันที') +
+        (req ? '<br>มีคำขอสิทธิ์ Admin ' + req + ' คน รอยืนยัน' : '<br>เพิ่มเพื่อน LINE ระบบแจ้งซ่อม → พิมพ์ “ลงทะเบียน” → เลือก “จป.วิชาชีพ (Admin)” → กด “ยืนยัน Admin” ในเมนู LINE Users') +
         '<div style="margin-top:8px"><button class="ur-btn sm" style="--tc:#B45309;--tg:rgba(180,83,9,.35)" onclick="showLineUserModal()">' + ic('send', 15) + ' เปิด LINE Users</button></div></div></div>';
+    } else {
+      const reqs = Object.values(state.lineUsers || {}).filter(u => u && u.adminRequested && !u.isAdmin && u.status !== 'inactive');
+      if (reqs.length) {
+        h += '<div class="ur-msg w">' + ic('send', 17) + '<div style="flex:1"><b>มีคำขอสิทธิ์ Admin ใน LINE ' + reqs.length + ' คน รอยืนยัน</b><br>' +
+          reqs.map(u => esc(u.displayName || '-')).join(', ') +
+          '<div style="margin-top:8px"><button class="ur-btn sm" style="--tc:#B45309;--tg:rgba(180,83,9,.35)" onclick="showLineUserModal()">' + ic('check', 15) + ' ตรวจและยืนยัน</button></div></div></div>';
+      }
     }
     if (repairNew.length) {
       h += '<div class="ur-card ur-alert-card" style="--tc:#0F766E;--tb:#CCFBF1;border-color:#99F6E4">' +
@@ -3563,7 +3570,7 @@
       .sort((a, b) => (b[1].adminRequested && !b[1].isAdmin) - (a[1].adminRequested && !a[1].isAdmin));
     let h = lineJoinHtml('สำหรับหัวหน้าหน่วยงาน และ จป.วิชาชีพ');
     h += '<div class="ur-sec-t" style="margin:4px 0 2px">จป.วิชาชีพ (Admin) — ได้รับแจ้งเตือนเรื่องใหม่ / การตอบรับ / รออนุมัติ</div>' +
-      '<div class="ur-hint" style="margin:0 0 8px">ลงทะเบียนใน LINE แล้วเป็น Admin ทันที — ถ้าไม่รู้จัก กด “ถอนสิทธิ์” หรือลบได้ที่นี่</div>';
+      '<div class="ur-hint" style="margin:0 0 8px">ผู้ขอสิทธิ์ Admin ใน LINE ต้องได้รับการยืนยันที่นี่ก่อน · หัวหน้าหน่วยงานและ ผจก. ลงทะเบียนแล้วใช้ได้ทันที</div>';
     h += adm.length ? '<div class="ur-adm-list">' + adm.map(([id, u]) =>
         '<div class="ur-adm-row"><div style="flex:1;min-width:0">' + lineWho(u) +
           '<div class="ur-hint" style="margin:2px 0 0 40px">ลงทะเบียน ' + esc(fmtDT(u.registeredAt)) + (u.isAdmin === true ? '' : ' · <b style="color:#B45309">รอยืนยัน</b>') + '</div></div>' +
@@ -3572,7 +3579,7 @@
             '<button class="ur-icon-btn danger" title="ลบผู้ใช้นี้" onclick="deleteLineUser(' + ja(id) + ')">' + ic('trash', 14) + '</button></div>'
           : '<button class="ur-btn xs" style="--tc:#059669;white-space:nowrap" onclick="setLineAdmin(' + ja(id) + ',true)">' + ic('check', 13) + ' ยืนยัน Admin</button>') +
         '</div>').join('') + '</div>'
-      : '<div class="ur-msg w">' + ic('warn', 16) + '<div>ยังไม่มี Admin — ในแชต LINE ระบบแจ้งซ่อม พิมพ์ “ลงทะเบียน” แล้วเลือก “จป.วิชาชีพ (Admin)” จะเป็น Admin ทันที</div></div>';
+      : '<div class="ur-msg w">' + ic('warn', 16) + '<div>ยังไม่มี Admin — ในแชต LINE ระบบแจ้งซ่อม พิมพ์ “ลงทะเบียน” แล้วเลือก “จป.วิชาชีพ (Admin)” จากนั้นกด “ยืนยัน Admin” ที่นี่</div></div>';
     // ── แยกตามหน่วยงาน ──
     const names = RESPONSIBLE_UNITS.map(u => u.name);
     let rows = '';
