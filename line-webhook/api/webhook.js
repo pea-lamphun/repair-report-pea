@@ -6,7 +6,7 @@
 //   1) รับ event จาก LINE (ตรวจลายเซ็น X-Line-Signature)
 //      - เพิ่มเพื่อน → ข้อความต้อนรับ
 //      - "ลงทะเบียน" → เลือกหน่วยงาน (Quick Reply) → บันทึกที่ repairLineUsers/<userId>
-//      - "จป.วิชาชีพ (Admin)" → ขอสิทธิ์ Admin (ต้องให้ Admin ยืนยันในหน้าเว็บ)
+//      - "Admin" → ขอสิทธิ์ Admin (ต้องให้ Admin ยืนยันในหน้าเว็บ)
 //      - "สถานะ" / "ยกเลิก" / "แจ้งซ่อม"
 //   2) รับคำสั่งจากหน้าเว็บระบบแจ้งซ่อม
 //      - { action: 'notify', target: 'admins' | 'unit', unitName, message }  → ส่งถึงผู้ลงทะเบียนเท่านั้น
@@ -98,7 +98,7 @@ const BTN_REPORT = { label: 'แจ้งซ่อม', uri: SITE + '/?page=repo
 
 function groupPicker() {
   return qText('เลือกการไฟฟ้าที่สังกัด 👇', GROUPS.map((g, i) => ({ label: g.name, data: 'reg=group&g=' + i, display: g.name }))
-    .concat([{ label: 'จป.วิชาชีพ (Admin)', data: 'reg=admin', display: 'ขอสิทธิ์ จป.วิชาชีพ (Admin)' }]));
+    .concat([{ label: 'Admin', data: 'reg=admin', display: 'ขอสิทธิ์ Admin' }]));
 }
 function unitPicker(gi) {
   const g = GROUPS[gi];
@@ -115,7 +115,7 @@ function statusText(u) {
   return 'ข้อมูลของ ' + (u.displayName || 'ท่าน') + '\n' +
     (units.length ? '🏢 หน่วยงาน:\n' + units.map(n => '• ' + n).join('\n') : '🏢 หน่วยงาน: -') +
     (mgr.length ? '\n👔 ผจก. (รับแจ้งเตือนทุกแผนก):\n' + mgr.map(n => '• ' + n).join('\n') : '') +
-    '\n🔑 สิทธิ์ Admin: ' + (u.isAdmin ? 'ได้รับแล้ว' : u.adminRequested ? 'รอยืนยันจาก จป.วิชาชีพ' : 'ไม่มี');
+    '\n🔑 สิทธิ์ Admin: ' + (u.isAdmin ? 'ได้รับแล้ว' : u.adminRequested ? 'รอยืนยันจาก Admin' : 'ไม่มี');
 }
 
 // มีคำขอสิทธิ์ Admin ใหม่ → แจ้ง Admin เดิมทุกคนให้ไปกดยืนยันในหน้าเว็บ
@@ -125,7 +125,7 @@ async function alertOtherAdmins(uid, u) {
   if (!ids.length) return;
   await line('/v2/bot/message/multicast', { to: ids.slice(0, 500), messages: [qText(
     '📨 มีคำขอสิทธิ์ Admin ใหม่ใน LINE ระบบแจ้งซ่อม\n👤 ' + (u.displayName || '-') +
-    '\n\nถ้าเป็น จป.วิชาชีพ กด “ยืนยัน Admin” ได้ที่หน้าเว็บ Admin → LINE Users', [{ label: 'เปิดหน้า Admin', uri: SITE + '/?openExternalBrowser=1&page=admin' }])] });
+    '\n\nถ้ารู้จัก กด “ยืนยัน Admin” ได้ที่หน้าเว็บ Admin → LINE Users', [{ label: 'เปิดหน้า Admin', uri: SITE + '/?openExternalBrowser=1&page=admin' }])] });
 }
 
 async function getProfile(userId) {
@@ -153,7 +153,7 @@ async function handleEvent(ev) {
 
   if (ev.type === 'follow') {
     return reply(tok, qText('ยินดีต้อนรับสู่ LINE ระบบแจ้งซ่อม PEA ลำพูน 🔧\n\n' +
-      '• หัวหน้าหน่วยงาน / จป.วิชาชีพ: กด “ลงทะเบียนหน่วยงาน” เพื่อรับแจ้งเตือนเรื่องแจ้งซ่อมของหน่วยงาน\n' +
+      '• หัวหน้าหน่วยงาน / Admin: กด “ลงทะเบียนหน่วยงาน” เพื่อรับแจ้งเตือนเรื่องแจ้งซ่อมของหน่วยงาน\n' +
       '• พนักงานทั่วไป: กด “แจ้งซ่อม” ได้เลย ไม่ต้องลงทะเบียน', [BTN_REG, BTN_REPORT, BTN_STATUS]));
   }
   if (ev.type === 'unfollow') {
@@ -190,9 +190,9 @@ async function handleEvent(ev) {
       const cur = await loadUser(uid);
       const active = cur && cur.status !== 'inactive';
       if (active && cur.isAdmin === true) return reply(tok, qText('✅ ท่านเป็น Admin อยู่แล้ว\n\n' + statusText(cur), [BTN_STATUS]));
-      const u = await saveUser(uid, { adminRequested: true, role: 'จป.วิชาชีพ' });
+      const u = await saveUser(uid, { adminRequested: true, role: 'Admin' });
       if (!(active && cur.adminRequested)) await alertOtherAdmins(uid, u).catch(e => console.error('alert admins', e && e.message));
-      return reply(tok, qText('📨 ส่งคำขอสิทธิ์ Admin แล้ว\nรอ จป.วิชาชีพ กด “ยืนยัน Admin” ในหน้าเว็บระบบแจ้งซ่อม แล้วท่านจะได้รับแจ้งเตือนของ Admin', [BTN_STATUS]));
+      return reply(tok, qText('📨 ส่งคำขอสิทธิ์ Admin แล้ว\nรอ Admin กด “ยืนยัน Admin” ในหน้าเว็บระบบแจ้งซ่อม แล้วท่านจะได้รับแจ้งเตือนของ Admin', [BTN_STATUS]));
     }
     if (act === 'cancel') {
       await db('DELETE', userKey(uid));
@@ -259,7 +259,7 @@ module.exports = async function handler(req, res) {
     const configured = { token: !!process.env.LINE_CHANNEL_ACCESS_TOKEN, secret: !!process.env.LINE_CHANNEL_SECRET, db: !!process.env.FIREBASE_DB_SECRET };
     let bot = null;
     if (configured.token) { try { const b = await line('/v2/bot/info', undefined, 'GET'); bot = { basicId: b.basicId, displayName: b.displayName, pictureUrl: b.pictureUrl }; } catch (e) { bot = { error: 'token ใช้ไม่ได้' }; } }
-    return send(res, 200, { ok: true, service: 'repair-report-webhook', version: '1.3.0', configured, bot });
+    return send(res, 200, { ok: true, service: 'repair-report-webhook', version: '1.4.0', configured, bot });
   }
   if (req.method !== 'POST') return send(res, 405, { success: false });
 

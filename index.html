@@ -655,7 +655,7 @@
   };
   const DESC_SPEC = { RP: { label: 'รายละเอียดเรื่องที่แจ้ง/ข้อเสนอแนะ' } };
   function subjectRows(r) {
-    return [['พื้นที่/สถานที่ที่ตรวจพบ', r.location], ['หน่วยงานที่รับผิดชอบ (ผู้แจ้งระบุ)', r.respUnitName]];
+    return [['พื้นที่/สถานที่ที่ตรวจพบ', r.location], ['หน่วยงานที่รับผิดชอบ (ผู้แจ้งระบุ)', String(r.respUnitName || '').replace('จป.วิชาชีพ', 'Admin')]];
   }
   function subjectText(r) { return subjectRows(r).map(p => p[0] + ': ' + (p[1] || '-')).join(' · '); }
   function subjectHtml(r, cls) {
@@ -686,7 +686,7 @@
   function unitOptionsHtml(sel, withUnknown) {
     const s = String(sel == null ? '' : sel);
     let h = '<option value="">-- เลือกหน่วยงานที่รับผิดชอบ --</option>';
-    if (withUnknown) h += '<option value="0"' + (s === '0' ? ' selected' : '') + '>ไม่ทราบ — ให้ จป.วิชาชีพ พิจารณา</option>';
+    if (withUnknown) h += '<option value="0"' + (s === '0' ? ' selected' : '') + '>ไม่ทราบ — ให้ Admin พิจารณา</option>';
     UNIT_GROUPS.forEach(g => {
       h += '<optgroup label="' + esc(g.name) + '">' + g.ids.map(id => {
         const u = RESPONSIBLE_UNITS.find(x => x.id === id);
@@ -809,7 +809,7 @@
 
   // ── ทะเบียนรายชื่อ (ใช้ร่วมกับระบบ Unsafe Report — ระบบนี้อ่านอย่างเดียว แก้ไขรายชื่อที่ระบบ Unsafe Report) ──
   //  empLookup/<หน่วยงาน>/<key>  ทุกคนอ่านได้ (ใช้ค้นหาตอนแจ้งเรื่อง)
-  //  empPeople/<หน่วยงาน>/<key>  ชื่อเต็ม — เฉพาะ จป.วิชาชีพ (ใช้แสดงชื่อเต็มผู้แจ้งในหน้า Admin)
+  //  empPeople/<หน่วยงาน>/<key>  ชื่อเต็ม — เฉพาะ Admin (ใช้แสดงชื่อเต็มผู้แจ้งในหน้า Admin)
   const emp = {
     lookup: {}, lookupStatus: 'idle', lookupAt: 0,
     people: {}, peopleStatus: 'idle',
@@ -949,7 +949,7 @@
   //  → ห่อคำ/วลีในรายการนี้ด้วย <span class="nw"> หลังวาดหน้าทุกครั้ง (ไม่แตะช่องกรอกข้อมูล)
   const KEEP_WORDS = [
     'Unsafe Report', 'Unsafe Action', 'Unsafe Condition', 'Near Miss', 'LINE Users', 'Export Excel', 'Google Account',
-    'จป.วิชาชีพ', 'หัวหน้าหน่วยงาน', 'หน่วยงาน', 'ผู้บริหาร', 'ที่ประชุม', 'ห้องประชุม', 'ห้องน้ำชาย', 'ห้องน้ำหญิง', 'ห้องน้ำ',
+    'หัวหน้าหน่วยงาน', 'หน่วยงาน', 'ผู้บริหาร', 'ที่ประชุม', 'ห้องประชุม', 'ห้องน้ำชาย', 'ห้องน้ำหญิง', 'ห้องน้ำ',
     'ตอบรับ', 'การแก้ไข', 'การปรับปรุง', 'แก้ไขปรับปรุง', 'ปรับปรุง', 'ข้อเสนอแนะ', 'สถานที่ทำงาน', 'สถานที่', 'ดำเนินการ',
     'รับผิดชอบ', 'มอบหมาย', 'อนุมัติ', 'ปิดงาน', 'ความปลอดภัย', 'รายละเอียด', 'แจ้งซ่อม', 'รูปภาพ', 'ประกอบ', 'ตรวจพบ',
     'ไม่ประสงค์ออกนาม', 'ทะเบียน', 'รายชื่อ', 'พนักงาน', 'ตอนเย็น', 'ตอนเช้า', 'ไฟฟ้า', 'เครื่องปรับอากาศ', 'อาคารสำนักงาน', 'สำนักงาน',
@@ -1470,7 +1470,7 @@
   function render() {
     const app = document.getElementById('app');
 
-    // หน้าของ จป.วิชาชีพ ต้องล็อกอินก่อนเสมอ
+    // หน้าของ Admin ต้องล็อกอินก่อนเสมอ
     if (ADMIN_PAGES.indexOf(state.page) >= 0 && !state.isAdmin) {
       app.innerHTML = renderAdminGate();
       return;
@@ -1516,7 +1516,7 @@
       return '<div class="ur-page"><div class="ur-body narrow" style="padding-top:90px;text-align:center">' +
         '<div class="ur-spin"></div><p class="ur-hint" style="font-size:14.5px">กำลังตรวจสอบสิทธิ์ผู้ดูแลระบบ…</p></div></div>';
     }
-    return '<div class="ur-page ur-c-blue">' + topBar('สำหรับ จป.วิชาชีพ (Admin)', 'ต้องเข้าสู่ระบบก่อนใช้งาน', "navigateTo('home')") +
+    return '<div class="ur-page ur-c-blue">' + topBar('สำหรับ Admin', 'ต้องเข้าสู่ระบบก่อนใช้งาน', "navigateTo('home')") +
       '<div class="ur-body narrow"><div class="ur-card" style="text-align:center;padding:30px 20px;margin-top:16px">' +
         '<div class="ur-sec-ic" style="margin:0 auto 14px;width:58px;height:58px;border-radius:17px">' + ic('lock', 26) + '</div>' +
         '<h2 style="font-weight:700;font-size:19px">เข้าสู่ระบบ Admin</h2>' +
@@ -1558,7 +1558,7 @@
             <div class="ur-tile-cta">เริ่มแจ้งเรื่อง <span class="ur-tile-arrow">${ic('chev', 15, 2.5)}</span></div>
           </button>
           <div class="ur-tiles" style="margin-top:14px">
-            ${tile('ur-c-blue', 'shieldok', 'สำหรับ จป.วิชาชีพ (Admin)', 'มอบหมายงาน อนุมัติปิดงาน <span class="nw">เรื่องเข้าที่ประชุม</span>', 'showPasswordModal()')}
+            ${tile('ur-c-blue', 'shieldok', 'สำหรับ Admin', 'มอบหมายงาน อนุมัติปิดงาน <span class="nw">เรื่องเข้าที่ประชุม</span>', 'showPasswordModal()')}
             ${tile('ur-c-orange', 'clipboard', 'สำหรับ หัวหน้าหน่วยงาน', 'ตอบรับเรื่อง และแนบรูปหลังการแก้ไข', "navigateTo('tracking')")}
             ${tile('ur-c-violet', 'chart', 'Dashboard', 'สถิติและเรื่องแจ้งซ่อมทั้งหมด', "navigateTo('dashboard')")}
           </div>
@@ -1618,7 +1618,7 @@
       if (f.kind === 'unit') {
         return '<div class="ur-field"><label class="ur-lbl" for="f_' + f.id + '">' + num() + ' ' + esc(f.label) + req + '</label>' +
           '<select id="f_' + f.id + '" class="ur-inp">' + unitOptionsHtml(fd[f.id], true) + '</select>' +
-          '<div class="ur-hint">ถ้าไม่ทราบ เลือก “ไม่ทราบ — ให้ จป.วิชาชีพ พิจารณา”</div></div>';
+          '<div class="ur-hint">ถ้าไม่ทราบ เลือก “ไม่ทราบ — ให้ Admin พิจารณา”</div></div>';
       }
       return '<div class="ur-field"><label class="ur-lbl" for="f_' + f.id + '">' + num() + ' ' + esc(f.label) + req +
           (f.sub ? ' <small>' + esc(f.sub) + '</small>' : '') + '</label>' +
@@ -1649,7 +1649,7 @@
       '</div></div>';
   }
   
-  // ================== หน้า Admin (จป.วิชาชีพ) ==================
+  // ================== หน้า Admin ==================
   const STATUS_TEXT = { pending: 'รอมอบหมาย', assigned: 'กำลังดำเนินการ', resolved: 'รออนุมัติปิดงาน', approved: 'ปิดงานแล้ว', rejected: 'ไม่รับลงทะเบียน' };
   const STATUS_CHIP = { pending: 'warn', assigned: 'info', resolved: 'info', approved: 'ok', rejected: 'bad' };
   function statusChip(r) {
@@ -1713,7 +1713,7 @@
     const email = state.adminUser && state.adminUser.email;
 
     let h = '<div class="ur-page ur-c-blue">' +
-      topBar('สำหรับ จป.วิชาชีพ (Admin)', esc(email || ''), "navigateTo('home')",
+      topBar('สำหรับ Admin', esc(email || ''), "navigateTo('home')",
         '<button class="ur-btn neutral sm" onclick="logout()" title="ออกจากระบบ">' + ic('lock', 15) + '<span class="ur-hide-xs">ออกจากระบบ</span></button>') +
       '<div class="ur-body">';
 
@@ -1728,7 +1728,7 @@
       '<button class="ur-btn ghost sm" onclick="navigateTo(\'dashboard\')">' + ic('chart', 15) + ' Dashboard</button>' +
       '<button class="ur-btn ghost sm" onclick="document.getElementById(\'meetingSec\').scrollIntoView({behavior:\'smooth\'})">' + ic('users', 15) + ' เรื่องเข้าที่ประชุม</button></div>';
 
-    // ── แจ้งเตือนสำหรับ จป. ──
+    // ── แจ้งเตือนสำหรับ Admin ──
     if (reportsDenied) {
       h += '<div class="ur-msg e">' + ic('warn', 17) + '<div><b>ยังอ่าน/เขียนข้อมูลแจ้งซ่อมไม่ได้</b> — ต้องเพิ่ม Firebase Rules ของ <span class="ur-mono">repairs</span> ก่อน ตามคู่มือติดตั้ง แล้วโหลดหน้าใหม่</div></div>';
     }
@@ -1737,8 +1737,8 @@
       h += '<div class="ur-msg e">' + ic('warn', 17) + '<div><b>ยังอ่านรายชื่อ LINE ระบบแจ้งซ่อมไม่ได้</b> — ต้องเพิ่ม Firebase Rules ของ <span class="ur-mono">repairLineUsers</span> ก่อน</div></div>';
     } else if (adminRefs && !Object.values(state.lineUsers || {}).some(u => u && u.isAdmin === true && u.status !== 'inactive')) {
       const req = Object.values(state.lineUsers || {}).filter(u => u && u.adminRequested && !u.isAdmin).length;
-      h += '<div class="ur-msg w">' + ic('warn', 17) + '<div style="flex:1"><b>ยังไม่มี Admin ใน LINE ระบบแจ้งซ่อม</b> — จป.วิชาชีพ จะยังไม่ได้รับแจ้งเตือนเรื่องใหม่' +
-        (req ? '<br>มีคำขอสิทธิ์ Admin ' + req + ' คน รอยืนยัน' : '<br>เพิ่มเพื่อน LINE ระบบแจ้งซ่อม → พิมพ์ “ลงทะเบียน” → เลือก “จป.วิชาชีพ (Admin)” → กด “ยืนยัน Admin” ในเมนู LINE Users') +
+      h += '<div class="ur-msg w">' + ic('warn', 17) + '<div style="flex:1"><b>ยังไม่มี Admin ใน LINE ระบบแจ้งซ่อม</b> — Admin จะยังไม่ได้รับแจ้งเตือนเรื่องใหม่' +
+        (req ? '<br>มีคำขอสิทธิ์ Admin ' + req + ' คน รอยืนยัน' : '<br>เพิ่มเพื่อน LINE ระบบแจ้งซ่อม → พิมพ์ “ลงทะเบียน” → เลือก “Admin” → กด “ยืนยัน Admin” ในเมนู LINE Users') +
         '<div style="margin-top:8px"><button class="ur-btn sm" style="--tc:#B45309;--tg:rgba(180,83,9,.35)" onclick="showLineUserModal()">' + ic('send', 15) + ' เปิด LINE Users</button></div></div></div>';
     } else {
       const reqs = Object.values(state.lineUsers || {}).filter(u => u && u.adminRequested && !u.isAdmin && u.status !== 'inactive');
@@ -1968,7 +1968,7 @@
       '\n\nขั้นต่อไป: แจ้งแชตระบบ Unsafe Report ให้เอาเมนูแจ้งซ่อมออก');
   }
 
-  // ── การตอบรับเรื่องแจ้งซ่อม: แจ้งเด้งให้ จป. รับทราบ ──
+  // ── การตอบรับเรื่องแจ้งซ่อม: แจ้งเด้งให้ Admin รับทราบ ──
   function repairUnacked() {
     return state.reports.filter(r => r.repairResponse && !r.repairAckAt && r.status !== 'rejected')
       .sort((a, b) => String(b.repairRespondedAt || '').localeCompare(String(a.repairRespondedAt || '')));
@@ -2087,7 +2087,7 @@
           return '<button type="button" style="--tc:' + R.c + ';--tb:' + R.b + ';--td:' + R.c + '" onclick="respondRepair(' + ja(r.id) + ',\'' + k + '\')">' +
             '<span class="ic">' + ic(R.icon, 19) + '</span><span>' + esc(R.t) + '</span></button>';
         }).join('') + '</div>' +
-        '<div class="ur-hint">เมื่อกดเลือก ระบบจะแจ้ง จป.วิชาชีพ ทันที จากนั้น แนบรูปหลังการแก้ไข เพื่อปิดงาน</div></div>';
+        '<div class="ur-hint">เมื่อกดเลือก ระบบจะแจ้ง Admin ทันที จากนั้น แนบรูปหลังการแก้ไข เพื่อปิดงาน</div></div>';
     } else {
       actions = '<div class="ur-assign-btns">' +
         '<button class="ur-btn" style="--tc:#059669;--tg:rgba(5,150,105,.35);flex:1" onclick="showResolveModal(' + ja(r.id) + ')">' + ic('camera', 16) + ' แนบรูปหลังการแก้ไข / ปิดงาน</button></div>';
@@ -2095,7 +2095,7 @@
     return '<article class="ur-card ur-rcard" style="' + typeVars(t) + (r.returnReason ? ';border-color:#FDBA74;background:#FFFBF5' : '') + '">' +
       reportHead(r, r.revisionCount ? '<span class="ur-chip sm warn">ตีกลับแล้ว ' + esc(r.revisionCount) + ' ครั้ง</span>' : '') +
       '<div class="ur-rmeta"><div>' + ic('alert', 14) + ' วันที่พบ: <b>' + esc(fmtDate(r.incidentDate)) + '</b> · มอบหมายเมื่อ ' + esc(fmtDT(r.assignedAt)) + '</div></div>' +
-      (r.returnReason ? '<div class="ur-msg w" style="display:block"><b>⚠️ จป.วิชาชีพ ตีกลับ — ต้องแนบรูปใหม่</b><br>เหตุผล: ' + esc(r.returnReason) + '</div>' : '') +
+      (r.returnReason ? '<div class="ur-msg w" style="display:block"><b>⚠️ Admin ตีกลับ — ต้องแนบรูปใหม่</b><br>เหตุผล: ' + esc(r.returnReason) + '</div>' : '') +
       historyHtml(r) +
       subjectHtml(r, 'ur-subject') +
       '<div class="ur-desc">' + esc(r.description || '-') + '</div>' +
@@ -2107,7 +2107,7 @@
     '</article>';
   }
 
-  // ── แจ้งซ่อม: หัวหน้าหน่วยงานตอบรับ → แจ้ง จป. ──
+  // ── แจ้งซ่อม: หัวหน้าหน่วยงานตอบรับ → แจ้ง Admin ──
   let respondTarget = null;
   function respondRepair(reportId, kind) {
     const r = state.reports.find(x => x.id === reportId);
@@ -2116,8 +2116,8 @@
     respondTarget = { id: reportId, kind: kind };
     openModal({ id: 'respondModal', sticky: true, title: esc(R.t), sub: 'เลขที่ ' + esc(r.reportNumber || '-') + ' · ' + esc(r.location || ''),
       style: '--tc:' + R.c + ';--tb:' + R.b,
-      body: '<div class="ur-msg i">' + ic('send', 16) + '<div>ระบบจะแจ้ง จป.วิชาชีพ ทาง LINE ทันทีว่าหน่วยงานเลือก <b>“' + esc(R.t) + '”</b></div></div>' +
-        '<label class="ur-lbl sm" for="respondNote">หมายเหตุถึง จป.วิชาชีพ <small>(ถ้ามี)</small></label>' +
+      body: '<div class="ur-msg i">' + ic('send', 16) + '<div>ระบบจะแจ้ง Admin ทาง LINE ทันทีว่าหน่วยงานเลือก <b>“' + esc(R.t) + '”</b></div></div>' +
+        '<label class="ur-lbl sm" for="respondNote">หมายเหตุถึง Admin <small>(ถ้ามี)</small></label>' +
         '<textarea id="respondNote" class="ur-inp" rows="3" maxlength="300" placeholder="' +
           (kind === 'fix_now' ? 'เช่น คาดว่าแก้ไขเสร็จภายในวันที่...' : 'เช่น ต้องใช้งบประมาณ จะนำเข้าที่ประชุมผู้บริหารวันที่...') + '"></textarea>' +
         '<p class="ur-hint">ขั้นต่อไป: เมื่อแก้ไขเสร็จ กด “แนบรูปหลังการแก้ไข / ปิดงาน”</p>',
@@ -2138,7 +2138,7 @@
     let sent = false;
     try { sent = await notifyAdminRepairResponse(Object.assign({}, r, updates)); } catch (e) { console.warn(e); }
     alert('✅ บันทึกการตอบรับแล้ว: ' + REPAIR_RESP[updates.repairResponse].t + '\n\n' +
-          (sent ? '📤 แจ้ง จป.วิชาชีพ ทาง LINE แล้ว' : 'ℹ️ บันทึกในระบบแล้ว (จป.วิชาชีพ จะเห็นแจ้งเตือนในหน้า Admin)') +
+          (sent ? '📤 แจ้ง Admin ทาง LINE แล้ว' : 'ℹ️ บันทึกในระบบแล้ว (Admin จะเห็นแจ้งเตือนในหน้า Admin)') +
           '\n\nเมื่อแก้ไขเสร็จ กรุณาแนบรูปหลังการแก้ไขเพื่อปิดงาน');
     respondTarget = null;
   }
@@ -2163,7 +2163,7 @@
         '<div class="ur-field"><label class="ur-lbl" for="resolveNote">หมายเหตุ <small>(ถ้ามี)</small></label>' +
         '<textarea id="resolveNote" class="ur-inp" rows="3" maxlength="500" placeholder="เช่น เปลี่ยนหลอดไฟใหม่ 2 ดวง เรียบร้อยแล้ว"></textarea></div>',
       foot: '<button class="ur-btn neutral" onclick="closeResolveModal()">ยกเลิก</button>' +
-            '<button class="ur-btn" id="resolveSubmit" style="--tc:#059669" onclick="confirmResolve()">' + ic('send', 16) + ' ส่งให้ จป. อนุมัติปิดงาน</button>' });
+            '<button class="ur-btn" id="resolveSubmit" style="--tc:#059669" onclick="confirmResolve()">' + ic('send', 16) + ' ส่งให้ Admin อนุมัติปิดงาน</button>' });
   }
   function closeResolveModal() {
     if (rs.busy && !confirm('รูปกำลังอัปโหลดอยู่ ต้องการยกเลิกหรือไม่?')) return;
@@ -2212,7 +2212,7 @@
     if (!r) { closeResolveModal(); return; }
     const L = (rs.slots.letter || []).slice(), F = (rs.slots.fix || []).slice();
     if (!F.length) { alert('❌ กรุณาแนบรูปหลังการแก้ไข อย่างน้อย 1 รูป'); return; }
-    if (!confirm('ยืนยันส่งหลักฐานการแก้ไข?\n\nเลขที่: ' + r.reportNumber + '\n\nจะส่งไปให้ จป.วิชาชีพ อนุมัติปิดงาน')) return;
+    if (!confirm('ยืนยันส่งหลักฐานการแก้ไข?\n\nเลขที่: ' + r.reportNumber + '\n\nจะส่งไปให้ Admin อนุมัติปิดงาน')) return;
     const updates = {
       status: 'resolved',
       resolveLetterImages: L.length ? L : null,
@@ -2228,7 +2228,7 @@
     rs.busy = 0;
     closeResolveModal();
     notifyAdminPendingApproval(Object.assign({}, r, updates)).then(s => console.log('📤 Admin approval notification:', s ? 'sent' : 'no admin registered')).catch(e => console.warn(e));
-    alert('✅ ส่งหลักฐานการแก้ไขเรียบร้อย!\n\nเลขที่: ' + r.reportNumber + '\n\nรอ จป.วิชาชีพ อนุมัติปิดงาน');
+    alert('✅ ส่งหลักฐานการแก้ไขเรียบร้อย!\n\nเลขที่: ' + r.reportNumber + '\n\nรอ Admin อนุมัติปิดงาน');
   }
   
   // ================== Dashboard ==================
@@ -2649,7 +2649,7 @@
       if (!password.trim()) { alert('❌ กรุณาใส่รหัสผ่าน'); return; }
       try {
         if (!(await verifyUnitPassword(password))) {
-          alert('❌ รหัสผ่านไม่ถูกต้อง!\n\nกรุณาติดต่อ จป.วิชาชีพ เพื่อขอรหัสผ่าน');
+          alert('❌ รหัสผ่านไม่ถูกต้อง!\n\nกรุณาติดต่อ Admin เพื่อขอรหัสผ่าน');
           return;
         }
         try { sessionStorage.setItem('rpUnitOK', '1'); } catch (e) { }
@@ -2851,7 +2851,7 @@
       '<span><b>ไม่ประสงค์ออกนามผู้แจ้ง</b><br><small>เปิดเมื่อไม่ต้องการแสดงตัว</small></span></label>';
     if (rp.anon) {
       h += '<div class="ur-msg i" style="margin:10px 0 0">' + ic('eyeoff', 16) +
-        '<div>เรื่องนี้จะ<b>ไม่บันทึกชื่อและสังกัด</b>ของผู้แจ้ง — จป.วิชาชีพ จะติดต่อกลับไม่ได้</div></div>';
+        '<div>เรื่องนี้จะ<b>ไม่บันทึกชื่อและสังกัด</b>ของผู้แจ้ง — Admin จะติดต่อกลับไม่ได้</div></div>';
     }
     box.innerHTML = h;
     keepThai(box);
@@ -2862,7 +2862,7 @@
     const opt = (v, t, sel) => '<option value="' + esc(v) + '"' + (sel === v ? ' selected' : '') + '>' + esc(t) + '</option>';
     const depts = m.office && m.office !== 'other' ? deptsOfOffice(m.office) : [];
     return '<div class="ur-msg w" style="margin-bottom:14px">' + ic('info', 16) +
-        '<div>กรอกข้อมูลของท่าน เพื่อให้ จป.วิชาชีพ ติดต่อกลับเรื่องที่แจ้งได้</div></div>' +
+        '<div>กรอกข้อมูลของท่าน เพื่อให้ Admin ติดต่อกลับเรื่องที่แจ้งได้</div></div>' +
       '<div class="ur-field"><label class="ur-lbl" for="rmEmp">รหัสประจำตัว <small>(ถ้ามี)</small></label>' +
         '<input id="rmEmp" class="ur-inp" inputmode="numeric" maxlength="20" placeholder="เช่น 512345" value="' + esc(m.empId) + '" oninput="rp.manual.empId=this.value"></div>' +
       '<div class="ur-grid3 ur-field">' +
@@ -3218,7 +3218,7 @@
       const uid = parseInt(extra.respUnitId, 10) || 0;
       const u = RESPONSIBLE_UNITS.find(x => x.id === uid);
       extra.respUnitId = u ? uid : 0;
-      extra.respUnitName = u ? u.name : 'ไม่ทราบ (ให้ จป.วิชาชีพ พิจารณา)';
+      extra.respUnitName = u ? u.name : 'ไม่ทราบ (ให้ Admin พิจารณา)';
     }
 
     if (uploadedImages.length === 0 && !confirm('ไม่มีรูปภาพ ต้องการส่งเรื่องต่อหรือไม่?\n\n(แนะนำให้แนบรูป เพื่อให้หน่วยงานเห็นจุดที่ต้องแก้ไขชัดเจน)')) return;
@@ -3268,7 +3268,7 @@
                                  .catch(e => console.warn('แจ้ง Admin ไม่สำเร็จ', e));
 
       alert('✅ ส่งเรื่องแจ้งซ่อม/ข้อเสนอแนะ สำเร็จ\n\nเลขที่: ' + saved.reportNumber +
-            '\n\nจป.วิชาชีพ จะมอบหมายหน่วยงานที่รับผิดชอบดำเนินการ\nขอบคุณที่ช่วยดูแลสถานที่ทำงานครับ');
+            '\n\nAdmin จะมอบหมายหน่วยงานที่รับผิดชอบดำเนินการ\nขอบคุณที่ช่วยดูแลสถานที่ทำงานครับ');
       navigateTo('home', { force: true });
       return true;
     } catch (e) {
@@ -3528,7 +3528,7 @@
     if (!(await verifyAdminLive())) {
       const email = auth && auth.currentUser && auth.currentUser.email;
       alert(email ? '❌ บัญชี "' + email + '" ไม่มีสิทธิ์ลบเรื่องนี้'
-                  : '❌ ยังไม่ได้เข้าสู่ระบบ Admin\n\nกรุณากลับหน้าหลัก → กด "สำหรับ จป.วิชาชีพ (Admin)" → ล็อกอินด้วย Google ก่อนครับ');
+                  : '❌ ยังไม่ได้เข้าสู่ระบบ Admin\n\nกรุณากลับหน้าหลัก → กด "สำหรับ Admin" → ล็อกอินด้วย Google ก่อนครับ');
       return;
     }
     const r = state.reports.find(x => x.id === currentDeleteReportId);
@@ -3553,7 +3553,7 @@
       (pic ? '<img src="' + esc(pic) + '" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover;flex:none" onerror="this.style.visibility=\'hidden\'">'
            : '<span style="width:32px;height:32px;border-radius:50%;background:#E5E7EB;display:grid;place-items:center;flex:none">' + ic('user', 16) + '</span>') +
       '<div><div style="font-weight:600;font-size:13px">' + esc(u.displayName || '-') + (u.isAdmin === true ? ' <span class="ur-chip sm info">Admin</span>' : '') + '</div>' +
-      '<div style="font-size:11.5px;color:#6B7280">' + esc(u.role || 'หัวหน้าหน่วยงาน') + '</div></div></div>';
+      '<div style="font-size:11.5px;color:#6B7280">' + esc(String(u.role || 'หัวหน้าหน่วยงาน').replace('จป.วิชาชีพ', 'Admin')) + '</div></div></div>';
   }
   function lineUserModalBody() {
     if (state.lineUsersErr === 'denied') {
@@ -3568,8 +3568,8 @@
     // ── Admin และคำขอสิทธิ์ Admin ──
     const adm = users.filter(([, u]) => u.isAdmin === true || u.adminRequested === true)
       .sort((a, b) => (b[1].adminRequested && !b[1].isAdmin) - (a[1].adminRequested && !a[1].isAdmin));
-    let h = lineJoinHtml('สำหรับหัวหน้าหน่วยงาน และ จป.วิชาชีพ');
-    h += '<div class="ur-sec-t" style="margin:4px 0 2px">จป.วิชาชีพ (Admin) — ได้รับแจ้งเตือนเรื่องใหม่ / การตอบรับ / รออนุมัติ</div>' +
+    let h = lineJoinHtml('สำหรับหัวหน้าหน่วยงาน และ Admin');
+    h += '<div class="ur-sec-t" style="margin:4px 0 2px">Admin — ได้รับแจ้งเตือนเรื่องใหม่ / การตอบรับ / รออนุมัติ</div>' +
       '<div class="ur-hint" style="margin:0 0 8px">ผู้ขอสิทธิ์ Admin ใน LINE ต้องได้รับการยืนยันที่นี่ก่อน · หัวหน้าหน่วยงานและ ผจก. ลงทะเบียนแล้วใช้ได้ทันที</div>';
     h += adm.length ? '<div class="ur-adm-list">' + adm.map(([id, u]) =>
         '<div class="ur-adm-row"><div style="flex:1;min-width:0">' + lineWho(u) +
@@ -3579,7 +3579,7 @@
             '<button class="ur-icon-btn danger" title="ลบผู้ใช้นี้" onclick="deleteLineUser(' + ja(id) + ')">' + ic('trash', 14) + '</button></div>'
           : '<button class="ur-btn xs" style="--tc:#059669;white-space:nowrap" onclick="setLineAdmin(' + ja(id) + ',true)">' + ic('check', 13) + ' ยืนยัน Admin</button>') +
         '</div>').join('') + '</div>'
-      : '<div class="ur-msg w">' + ic('warn', 16) + '<div>ยังไม่มี Admin — ในแชต LINE ระบบแจ้งซ่อม พิมพ์ “ลงทะเบียน” แล้วเลือก “จป.วิชาชีพ (Admin)” จากนั้นกด “ยืนยัน Admin” ที่นี่</div></div>';
+      : '<div class="ur-msg w">' + ic('warn', 16) + '<div>ยังไม่มี Admin — ในแชต LINE ระบบแจ้งซ่อม พิมพ์ “ลงทะเบียน” แล้วเลือก “Admin” จากนั้นกด “ยืนยัน Admin” ที่นี่</div></div>';
     // ── แยกตามหน่วยงาน ──
     const names = RESPONSIBLE_UNITS.map(u => u.name);
     let rows = '';
@@ -3629,9 +3629,9 @@
     const u = (state.lineUsers || {})[id];
     if (!u) return;
     if (!confirm((on ? 'ยืนยันให้ “' : 'ถอนสิทธิ์ Admin ของ “') + (u.displayName || id) + '”' +
-      (on ? ' เป็น Admin (จป.วิชาชีพ)?\n\nจะได้รับแจ้งเตือน LINE ทุกเรื่องใหม่ การตอบรับ และเรื่องรออนุมัติ' : '?'))) return;
+      (on ? ' เป็น Admin?\n\nจะได้รับแจ้งเตือน LINE ทุกเรื่องใหม่ การตอบรับ และเรื่องรออนุมัติ' : '?'))) return;
     try {
-      await database.ref(LINE_USERS_PATH + '/' + id).update({ isAdmin: !!on, adminRequested: false, role: on ? 'จป.วิชาชีพ' : (Array.isArray(u.unitNames) && u.unitNames.length ? 'หัวหน้าหน่วยงาน' : 'จป.วิชาชีพ'), updatedAt: new Date().toISOString() });
+      await database.ref(LINE_USERS_PATH + '/' + id).update({ isAdmin: !!on, adminRequested: false, role: on ? 'Admin' : (Array.isArray(u.unitNames) && u.unitNames.length ? 'หัวหน้าหน่วยงาน' : 'Admin'), updatedAt: new Date().toISOString() });
       toast(on ? 'ยืนยัน Admin แล้ว' : 'ถอนสิทธิ์ Admin แล้ว');
     } catch (e) { alert('❌ บันทึกไม่สำเร็จ: ' + (e && e.message)); }
   }
