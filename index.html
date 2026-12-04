@@ -1308,20 +1308,21 @@
 
   // ================== LINE NOTIFICATIONS (สีเขียวน้ำทะเล) ==================
   const LC = '#0F766E';   // สีหลักของข้อความแจ้งซ่อม
-  // กฟส.S ที่ ผจก. ลงทะเบียน “ผจก. (ทุกแผนก)” ใน LINE ได้ — ได้รับแจ้งเตือนของทุกแผนกในสังกัด
-  const MGR_OFFICES = ['กฟส.ป่าซาง', 'กฟส.บ้านโฮ่ง', 'กฟส.ลี้', 'กฟส.บ้านธิ'];
+  // การไฟฟ้าที่ ผจก./รจก. ลงทะเบียน “(ทุกแผนก)” ใน LINE ได้ — ได้รับแจ้งเตือนของทุกแผนกในสังกัด
+  const MGR_OFFICES = ['กฟจ.ลำพูน', 'กฟส.ป่าซาง', 'กฟส.บ้านโฮ่ง', 'กฟส.ลี้', 'กฟส.บ้านธิ'];
+  const mgrTitle = o => o === 'กฟจ.ลำพูน' ? 'ผจก./รจก.' : 'ผจก.';
   function reportUnitId(r) {
     if (r && r.assignedUnitId) return r.assignedUnitId;
     const u = RESPONSIBLE_UNITS.find(x => x.name === (r && r.assignedTo));
     return u ? u.id : 0;
   }
-  // สำเนาข้อความที่ส่งถึง Admin (การตอบรับ / ขอปิดงาน) ให้ ผจก. ของ กฟส.S ทราบ — ปุ่มพาไปหน้าหน่วยงานแทนหน้า Admin
+  // สำเนาข้อความที่ส่งถึง Admin (การตอบรับ / ขอปิดงาน) ให้ ผจก./รจก. ของการไฟฟ้านั้นทราบ — ปุ่มพาไปหน้าหน่วยงานแทนหน้า Admin
   function notifyManagersCopy(report, msg) {
     const id = reportUnitId(report), name = unitNameOf(id);
     const office = MGR_OFFICES.find(o => name.endsWith(' ' + o));
     if (!office) return Promise.resolve(false);
     const m = JSON.parse(JSON.stringify(msg));
-    m.contents.body.contents.push({ type: 'text', text: '📋 สำเนาถึง ผจก.' + office + ' เพื่อทราบ', size: 'xs', color: '#999999', margin: 'lg', wrap: true });
+    m.contents.body.contents.push({ type: 'text', text: '📋 สำเนาถึง ' + mgrTitle(office) + office + ' เพื่อทราบ', size: 'xs', color: '#999999', margin: 'lg', wrap: true });
     m.contents.footer.contents[0].action = { type: 'uri', label: '🔗 ดูในระบบ (หน่วยงาน)', uri: LINK_TRACKING + '&unit=' + id };
     return notifyLine({ target: 'managers', unitName: name }, m).catch(() => false);
   }
@@ -2015,7 +2016,7 @@
     let h = '<div class="ur-page ur-c-orange">' + topBar('สำหรับ หัวหน้าหน่วยงาน', 'เรื่องแจ้งซ่อมของหน่วยงาน — เลือกหน่วยงาน', "navigateTo('home')") +
       '<div class="ur-body">';
     if (unitAuthed()) h += '<div class="ur-msg s">' + ic('check', 16) + '<div>ยืนยันรหัสผ่านแล้ว — เลือกหน่วยงานได้เลย <span class="nw">ไม่ต้องใส่รหัสซ้ำ</span></div></div>';
-    h += lineJoinHtml('หัวหน้าหน่วยงาน รับแจ้งเตือนเมื่อมีเรื่องมอบหมายให้หน่วยงาน · ผจก.กฟส. เลือก “ผจก. (ทุกแผนก)” เพื่อรับแจ้งเตือนทุกแผนก');
+    h += lineJoinHtml('หัวหน้าหน่วยงาน รับแจ้งเตือนเมื่อมีเรื่องมอบหมายให้หน่วยงาน · ผจก./รจก. เลือก “(ทุกแผนก)” เพื่อรับแจ้งเตือนทุกแผนกในสังกัด');
     UNIT_GROUPS.forEach(g => {
       const units = g.ids.map(id => RESPONSIBLE_UNITS.find(u => u.id === id)).filter(Boolean);
       const total = units.reduce((s, u) => s + unitWaiting(u.name).length, 0);
@@ -3569,8 +3570,8 @@
     const adm = users.filter(([, u]) => u.isAdmin === true || u.adminRequested === true)
       .sort((a, b) => (b[1].adminRequested && !b[1].isAdmin) - (a[1].adminRequested && !a[1].isAdmin));
     let h = lineJoinHtml('สำหรับหัวหน้าหน่วยงาน และ Admin');
-    h += '<div class="ur-sec-t" style="margin:4px 0 2px">Admin — ได้รับแจ้งเตือนเรื่องใหม่ / การตอบรับ / รออนุมัติ</div>' +
-      '<div class="ur-hint" style="margin:0 0 8px">ผู้ขอสิทธิ์ Admin ใน LINE ต้องได้รับการยืนยันที่นี่ก่อน · หัวหน้าหน่วยงานและ ผจก. ลงทะเบียนแล้วใช้ได้ทันที</div>';
+    h += '<div class="ur-sec-t" style="margin:4px 0 2px">Admin — ได้รับแจ้งเตือนเรื่องใหม่ / <span class="nw">การตอบรับ</span> / <span class="nw">รออนุมัติ</span></div>' +
+      '<div class="ur-hint" style="margin:0 0 8px">ผู้ขอสิทธิ์ Admin ใน LINE ต้องได้รับการยืนยันที่นี่ก่อน · หัวหน้าหน่วยงานและ ผจก./รจก. ลงทะเบียนแล้วใช้ได้ทันที</div>';
     h += adm.length ? '<div class="ur-adm-list">' + adm.map(([id, u]) =>
         '<div class="ur-adm-row"><div style="flex:1;min-width:0">' + lineWho(u) +
           '<div class="ur-hint" style="margin:2px 0 0 40px">ลงทะเบียน ' + esc(fmtDT(u.registeredAt)) + (u.isAdmin === true ? '' : ' · <b style="color:#B45309">รอยืนยัน</b>') + '</div></div>' +
@@ -3596,11 +3597,11 @@
           '<td class="c"><button class="ur-icon-btn danger" title="ลบผู้ใช้นี้" onclick="deleteLineUser(' + ja(m.id) + ')">' + ic('trash', 14) + '</button></td></tr>';
       });
     });
-    // ── ผจก. กฟส.S (รับแจ้งเตือนทุกแผนกในสังกัด) ──
-    h += '<div class="ur-sec-t" style="margin:4px 0 8px">ผจก. กฟส. — ได้รับแจ้งเตือนของทุกแผนกในสังกัด</div><div class="ur-adm-list">' +
+    // ── ผจก./รจก. (รับแจ้งเตือนทุกแผนกในสังกัด) ──
+    h += '<div class="ur-sec-t" style="margin:4px 0 8px">ผจก./รจก. — ได้รับแจ้งเตือนของทุกแผนกในสังกัด</div><div class="ur-adm-list">' +
       MGR_OFFICES.map(o => {
         const ms = users.filter(([, u]) => Array.isArray(u.managerOf) && u.managerOf.includes(o));
-        return '<div class="ur-adm-row" style="align-items:flex-start"><b style="width:118px;flex:none;color:#1E3A5F">ผจก.' + esc(o) + '</b><div style="flex:1;min-width:0">' +
+        return '<div class="ur-adm-row" style="align-items:flex-start"><b style="width:118px;flex:none;color:#1E3A5F">' + esc(mgrTitle(o)) + '<br>' + esc(o) + '</b><div style="flex:1;min-width:0">' +
           (ms.length ? ms.map(([id, u]) => '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><div style="flex:1;min-width:0">' + lineWho(u) + '</div>' +
               '<button class="ur-icon-btn danger" title="ลบผู้ใช้นี้" onclick="deleteLineUser(' + ja(id) + ')">' + ic('trash', 14) + '</button></div>').join('')
             : '<span style="color:#EF4444;font-size:12.5px">— ยังไม่มีผู้ลงทะเบียน</span>') + '</div></div>';
