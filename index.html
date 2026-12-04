@@ -597,7 +597,6 @@
   //  แต่เก็บเรื่องแจ้งซ่อมแยกไว้ที่ repairs/ — ไม่ปนกับรายงานความปลอดภัยใน reports/
   const APP_VERSION = '1.0.0';
   const DB_PATH = 'repairs';          // ที่เก็บเรื่องแจ้งซ่อมของระบบนี้
-  const LEGACY_PATH = 'reports';      // ที่เก็บของระบบ Unsafe Report (มีเรื่องแจ้งซ่อมเดิม reportType = RP)
   const NUM_PREFIX = 'RP';            // เลขที่เรื่อง: RP + ปี(พ.ศ. 2 หลัก)เดือนวัน + ลำดับ 3 หลัก เช่น RP691204001
   const MEETING_DAYS = 30;            // ค้างเกินกี่วัน จึงเข้าวาระประชุมผู้บริหารประจำเดือน
 
@@ -854,14 +853,12 @@
                    e => { state.lineUsersErr = isDenied(e) ? 'denied' : ((e && e.message) || 'error'); console.warn('⚠️ อ่าน LINE Users ไม่ได้:', e && e.message); });
     adminRefs = [pr, lr];
     if (emp.lookupStatus !== 'ok') loadEmpLookup(true);
-    legacyCheck();
   }
   function stopAdminListeners() {
     if (adminRefs) adminRefs.forEach(r => r.off());
     adminRefs = null;
     emp.people = {}; emp.peopleStatus = 'idle'; emp._ix = null;
     state.lineUsers = {}; state.lineUsersErr = '';
-    legacy.status = 'idle'; legacy.list = [];
   }
   function peopleIndex() {
     if (emp._ix && emp._ixSrc === emp.people) return emp._ix;
@@ -1243,7 +1240,6 @@
         .filter(r => r && typeof r === 'object' && r.id)
         .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
       reportsLoaded = true;
-      if (legacy.status === 'ok') legacyRecount();
       safeRender();
       if (state.isAdmin) setTimeout(checkRepairPopup, 400);
     }, err => {
@@ -1702,11 +1698,8 @@
       '<div><b>หน่วยงานตอบรับ: ' + esc(R.t) + '</b><div class="ur-hint" style="margin:0">' + esc(fmtDT(r.repairRespondedAt)) +
       (r.repairRespondNote ? ' · ' + esc(r.repairRespondNote) : '') + '</div></div></div>';
   }
-  function migratedChip(r) {
-    return r && r.migratedFrom ? '<span class="ur-chip sm mute" title="ย้ายมาจากระบบ Unsafe Report">' + ic('restore', 12) + ' จาก Unsafe Report</span>' : '';
-  }
   function reportHead(r, extra) {
-    return '<div class="ur-rhead">' + typeChip(r) + statusChip(r) + migratedChip(r) + (extra || '') +
+    return '<div class="ur-rhead">' + typeChip(r) + statusChip(r) + (extra || '') +
       '<span class="ur-rno">เลขที่ <b class="ur-mono">' + esc(r.reportNumber || '-') + '</b></span></div>';
   }
 
@@ -1737,7 +1730,6 @@
     if (reportsDenied) {
       h += '<div class="ur-msg e">' + ic('warn', 17) + '<div><b>ยังอ่าน/เขียนข้อมูลแจ้งซ่อมไม่ได้</b> — ต้องเพิ่ม Firebase Rules ของ <span class="ur-mono">repairs</span> ก่อน ตามคู่มือติดตั้ง แล้วโหลดหน้าใหม่</div></div>';
     }
-    h += legacyCardHtml();
     if (state.lineUsersErr === 'denied') {
       h += '<div class="ur-msg e">' + ic('warn', 17) + '<div><b>ยังอ่านรายชื่อ LINE ระบบแจ้งซ่อมไม่ได้</b> — ต้องเพิ่ม Firebase Rules ของ <span class="ur-mono">repairLineUsers</span> ก่อน</div></div>';
     } else if (adminRefs && !Object.values(state.lineUsers || {}).some(u => u && u.isAdmin === true && u.status !== 'inactive')) {
@@ -1908,69 +1900,6 @@
     XLSX.utils.book_append_sheet(wb, ws, 'เข้าที่ประชุม');
     const d = new Date();
     XLSX.writeFile(wb, 'แจ้งซ่อม-เข้าที่ประชุม-' + d.toLocaleDateString('th-TH', { month: 'short', year: 'numeric' }).replace(/\s+/g, '-') + '.xlsx');
-  }
-
-  // ── ย้ายเรื่องแจ้งซ่อมเดิม (reportType = RP) จากระบบ Unsafe Report มาไว้ที่ระบบนี้ ──
-  //  คัดลอกเท่านั้น ไม่ลบของเดิม · กดซ้ำได้ (ข้ามเรื่องที่ย้ายมาแล้ว) · เลขที่เดิมคงไว้
-  const legacy = { status: 'idle', all: [], list: [], err: '', busy: false };
-  async function legacyCheck() {
-    if (!isFirebaseReady || !state.isAdmin || legacy.status === 'loading') return;
-    legacy.status = 'loading'; legacy.err = '';
-    try {
-      const snap = await database.ref(LEGACY_PATH).once('value');
-      legacy.all = Object.values(snap.val() || {}).filter(r => r && typeof r === 'object' && r.id && r.reportType === 'RP');
-      legacy.status = 'ok';
-    } catch (e) {
-      legacy.status = 'error'; legacy.err = (e && e.message) || 'อ่านไม่ได้';
-      console.warn('⚠️ อ่านข้อมูลระบบ Unsafe Report ไม่ได้:', legacy.err);
-    }
-    legacyRecount();
-    safeRender();
-  }
-  function legacyRecount() {
-    const have = new Set(state.reports.map(r => r.id));
-    legacy.list = legacy.all.filter(r => !have.has(r.id));
-  }
-  function legacyCardHtml() {
-    if (legacy.status !== 'ok' || !reportsLoaded) return '';
-    if (!legacy.list.length) {
-      return legacy.all.length
-        ? '<div class="ur-hint" style="margin:0 0 12px">' + ic('check', 13) + ' เรื่องแจ้งซ่อมเดิมจากระบบ Unsafe Report ย้ายมาครบแล้ว (' + legacy.all.length + ' เรื่อง)</div>'
-        : '';
-    }
-    const open = legacy.list.filter(r => r.status !== 'approved' && r.status !== 'rejected').length;
-    return '<div class="ur-card ur-alert-card" style="--tc:#7C3AED;--tb:#EDE9FE;border-color:#C4B5FD">' +
-      '<div class="ur-sec"><div class="ur-sec-ic">' + ic('restore', 18) + '</div><div style="flex:1"><div class="ur-sec-t">พบเรื่องแจ้งซ่อมเดิมในระบบ Unsafe Report ' + legacy.list.length + ' เรื่อง</div>' +
-        '<div class="ur-sec-s">ยังไม่ปิดงาน ' + open + ' เรื่อง · ปิดงาน/ไม่รับแล้ว ' + (legacy.list.length - open) + ' เรื่อง — กดปุ่มด้านล่าง เพื่อย้ายมาไว้ที่ระบบนี้ (เลขที่เดิม สถานะเดิม รูปเดิม)</div></div></div>' +
-      '<div class="ur-msg i" style="margin:0 0 10px">' + ic('info', 16) + '<div>เป็นการ<b>คัดลอก</b> ไม่ลบข้อมูลในระบบ Unsafe Report · กดซ้ำได้ ระบบจะข้ามเรื่องที่ย้ายมาแล้ว</div></div>' +
-      '<button class="ur-btn" style="--tc:#7C3AED;--tg:rgba(124,58,237,.35)" onclick="migrateLegacy()" ' + (legacy.busy ? 'disabled' : '') + '>' +
-        ic('download', 16) + (legacy.busy ? ' กำลังย้าย…' : ' ย้ายมาระบบแจ้งซ่อม') + '</button></div>';
-  }
-  async function migrateLegacy() {
-    if (legacy.busy || !legacy.list.length) return;
-    if (!(await verifyAdminLive())) { alert('❌ ต้องเข้าสู่ระบบ Admin ก่อน'); return; }
-    if (!confirm('ย้ายเรื่องแจ้งซ่อมเดิม ' + legacy.list.length + ' เรื่อง จากระบบ Unsafe Report มาไว้ที่ระบบนี้?\n\n• คัดลอกเลขที่ สถานะ รูป และประวัติเดิมมาทั้งหมด\n• ข้อมูลในระบบ Unsafe Report ยังอยู่ (ไม่ลบ)')) return;
-    legacy.busy = true; render();
-    const now = new Date().toISOString();
-    const items = legacy.list.slice();
-    const docOf = r => cleanObj(Object.assign({}, r, { reportType: 'RP', migratedFrom: 'unsafe-report', migratedAt: now }));
-    let done = 0, fail = 0;
-    try {
-      const u = {};
-      items.forEach(r => { u[DB_PATH + '/' + r.id] = docOf(r); });
-      await database.ref().update(u);
-      done = items.length;
-    } catch (e) {
-      console.warn('ย้ายพร้อมกันไม่สำเร็จ → ย้ายทีละเรื่อง', e && e.message);
-      for (const r of items) {
-        try { await database.ref(DB_PATH + '/' + r.id).set(docOf(r)); done++; }
-        catch (e2) { fail++; console.warn('ย้ายไม่สำเร็จ', r.reportNumber, e2 && e2.message); }
-      }
-    }
-    legacy.busy = false;
-    await legacyCheck();
-    alert((fail ? '⚠️' : '✅') + ' ย้ายเรื่องแจ้งซ่อมเดิมแล้ว ' + done + ' เรื่อง' + (fail ? '\nไม่สำเร็จ ' + fail + ' เรื่อง (ดูสิทธิ์ Firebase Rules ของ repairs)' : '') +
-      '\n\nขั้นต่อไป: แจ้งแชตระบบ Unsafe Report ให้เอาเมนูแจ้งซ่อมออก');
   }
 
   // ── การตอบรับเรื่องแจ้งซ่อม: แจ้งเด้งให้ Admin รับทราบ ──
@@ -2463,7 +2392,7 @@
     if (!r) return;
     const t = 'RP', T = REPORT_TYPES.RP, imgs = imgList(r.images), num = r.reportNumber || '';
     const box = (title, inner, cls) => '<div class="ur-dbox ' + (cls || '') + '"><div class="ur-dbox-t">' + title + '</div>' + inner + '</div>';
-    let b = '<div class="ur-rhead" style="margin-bottom:12px">' + typeChip(r) + statusChip(r) + migratedChip(r) + '</div>';
+    let b = '<div class="ur-rhead" style="margin-bottom:12px">' + typeChip(r) + statusChip(r) + '</div>';
     b += box('📌 ข้อมูลเรื่อง', '<div class="ur-subject"><div><strong>เลขที่:</strong> <span class="ur-mono">' + esc(num || '-') + '</span></div>' +
       '<div><strong>วันที่พบ:</strong> ' + esc(fmtDate(r.incidentDate)) + '</div>' +
       (state.isAdmin ? '<div><strong>วันที่แจ้ง:</strong> ' + esc(fmtDT(r.createdAt)) + '</div><div><strong>ผู้แจ้ง:</strong> ' + esc(reporterDisplay(r)) + ' ' + reporterChip(r) + '</div>' : '') +
@@ -3523,8 +3452,7 @@
       body: '<div class="ur-msg e" style="display:block"><b>เรื่องที่จะลบ:</b> เลขที่ <span class="ur-mono">' + esc(r.reportNumber || '-') + '</span><br>' +
           esc(r.location || '-') + ' · ' + esc(STATUS_TEXT[r.status] || r.status || '-') + '</div>' +
         '<div class="ur-msg i">' + ic('lock', 16) + '<div>ยืนยันสิทธิ์ด้วยบัญชี Admin ที่ล็อกอินอยู่' +
-          (state.adminUser && state.adminUser.email ? '<br><small>' + esc(state.adminUser.email) + '</small>' : '') + '</div></div>' +
-        (r.migratedFrom ? '<p class="ur-hint" style="margin:0">เรื่องนี้ย้ายมาจากระบบ Unsafe Report — ถ้าข้อมูลเดิมยังอยู่ที่ระบบนั้น ปุ่ม “ย้ายมาระบบแจ้งซ่อม” จะคัดลอกกลับมาอีกครั้ง</p>' : ''),
+          (state.adminUser && state.adminUser.email ? '<br><small>' + esc(state.adminUser.email) + '</small>' : '') + '</div></div>',
       foot: '<button class="ur-btn neutral" onclick="closeDeleteModal()">ยกเลิก</button>' +
             '<button class="ur-btn" style="--tc:#B91C1C" onclick="confirmDelete()">' + ic('trash', 16) + ' ยืนยันลบ</button>' });
   }
