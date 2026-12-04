@@ -1308,23 +1308,27 @@
 
   // ================== LINE NOTIFICATIONS (สีเขียวน้ำทะเล) ==================
   const LC = '#0F766E';   // สีหลักของข้อความแจ้งซ่อม
-  // การไฟฟ้าที่ ผจก./รจก. ลงทะเบียน “(ทุกแผนก)” ใน LINE ได้ — ได้รับแจ้งเตือนของทุกแผนกในสังกัด
+  // การไฟฟ้าที่ ผจก./รจก. ลงทะเบียนใน LINE ได้ — แจ้งเพื่อทราบเฉพาะ 2 จังหวะ (ไม่เตือนบ่อย):
+  //  1) Admin มอบหมายงานให้แผนกในสังกัด  2) แก้ไขเสร็จ Admin อนุมัติปิดงานแล้ว
   const MGR_OFFICES = ['กฟจ.ลำพูน', 'กฟส.ป่าซาง', 'กฟส.บ้านโฮ่ง', 'กฟส.ลี้', 'กฟส.บ้านธิ'];
   const mgrTitle = o => o === 'กฟจ.ลำพูน' ? 'ผจก./รจก.' : 'ผจก.';
-  function reportUnitId(r) {
-    if (r && r.assignedUnitId) return r.assignedUnitId;
-    const u = RESPONSIBLE_UNITS.find(x => x.name === (r && r.assignedTo));
-    return u ? u.id : 0;
-  }
-  // สำเนาข้อความที่ส่งถึง Admin (การตอบรับ / ขอปิดงาน) ให้ ผจก./รจก. ของการไฟฟ้านั้นทราบ — ปุ่มพาไปหน้าหน่วยงานแทนหน้า Admin
-  function notifyManagersCopy(report, msg) {
-    const id = reportUnitId(report), name = unitNameOf(id);
-    const office = MGR_OFFICES.find(o => name.endsWith(' ' + o));
+  function notifyManagers(report, unitId, kind) {
+    const name = unitNameOf(unitId), office = MGR_OFFICES.find(o => name.endsWith(' ' + o));
     if (!office) return Promise.resolve(false);
-    const m = JSON.parse(JSON.stringify(msg));
-    m.contents.body.contents.push({ type: 'text', text: '📋 สำเนาถึง ' + mgrTitle(office) + office + ' เพื่อทราบ', size: 'xs', color: '#999999', margin: 'lg', wrap: true });
-    m.contents.footer.contents[0].action = { type: 'uri', label: '🔗 ดูในระบบ (หน่วยงาน)', uri: LINK_TRACKING + '&unit=' + id };
-    return notifyLine({ target: 'managers', unitName: name }, m).catch(() => false);
+    const closed = kind === 'closed', color = closed ? '#059669' : LC;
+    const msg = flexMessage({
+      alt: (closed ? '✅ ปิดงานแล้ว ' : '📋 มอบหมายงาน ') + report.reportNumber + ' (เพื่อทราบ)',
+      head: closed ? '✅ แก้ไขเสร็จ ปิดงานแล้ว (เพื่อทราบ)' : '📋 มอบหมายงานแจ้งซ่อม (เพื่อทราบ)', headColor: color, number: report.reportNumber,
+      fields: [flexField(closed ? '🏢 หน่วยงานที่แก้ไข' : '🏢 มอบหมายให้', name, color),
+               flexField('📍 พื้นที่/สถานที่', report.location, color),
+               flexField('📝 เรื่องที่แจ้ง', report.description, color, { max: 200 })],
+      callouts: [closed
+        ? flexCallout('✅ หน่วยงานแก้ไขเรียบร้อย\nAdmin ตรวจสอบและอนุมัติปิดงานแล้ว', '#065F46', '#D1FAE5')
+        : flexCallout('📌 Admin มอบหมายเรื่องนี้ให้แผนกในสังกัดแล้ว\nระบบจะแจ้งอีกครั้งเมื่อแก้ไขเสร็จและปิดงาน', '#134E4A', '#CCFBF1')],
+      btnLabel: '🔗 ดูในระบบ', btnUri: LINK_TRACKING + '&unit=' + unitId, btnColor: closed ? '#10B981' : LC,
+      footNote: 'แจ้ง ' + mgrTitle(office) + office + ' เพื่อทราบ'
+    });
+    return notifyLine({ target: 'managers', unitName: name }, msg).catch(() => false);
   }
 
   // LINE ไม่รับข้อความว่าง — แทนด้วย "-" และตัดความยาว
@@ -1398,7 +1402,6 @@
       callouts: [flexCallout('⏳ กรุณาเข้าระบบเพื่อตรวจสอบและอนุมัติ', '#065F46', '#D1FAE5')],
       btnLabel: '🔗 เข้าระบบตรวจสอบ', btnUri: LINK_ADMIN, btnColor: LC
     });
-    notifyManagersCopy(report, msg);
     return notifyLine({ target: 'admins' }, msg);
   }
 
@@ -1419,7 +1422,6 @@
         '\nขั้นต่อไป: หน่วยงานจะแนบรูปหลังการแก้ไขเพื่อขอปิดงาน', R.c, R.b)],
       btnLabel: '🔗 ดูรายละเอียดในระบบ', btnUri: LINK_ADMIN, btnColor: LC
     });
-    notifyManagersCopy(report, msg);
     return notifyLine({ target: 'admins' }, msg);
   }
 
@@ -1436,6 +1438,7 @@
       btnLabel: '🔗 เข้าระบบตอบรับ', btnUri: LINK_TRACKING + '&unit=' + unitId, btnColor: LC,
       footNote: '⚠️ กรุณาตอบรับภายใน 7 วัน'
     });
+    notifyManagers(report, unitId, 'assigned');
     return notifyLine({ target: 'unit', unitName: unitNameOf(unitId) }, msg);
   }
 
@@ -1448,6 +1451,7 @@
       callouts: [flexCallout('✅ การแก้ไขของท่านผ่านการตรวจสอบแล้ว\nขอบคุณที่ช่วยดูแลสถานที่ทำงานครับ', '#065F46', '#D1FAE5')],
       btnLabel: '🔗 ดูรายละเอียดในระบบ', btnUri: LINK_TRACKING + '&unit=' + unitId, btnColor: '#10B981'
     });
+    notifyManagers(report, unitId, 'closed');
     return notifyLine({ target: 'unit', unitName: unitNameOf(unitId) }, msg);
   }
 
@@ -2016,7 +2020,7 @@
     let h = '<div class="ur-page ur-c-orange">' + topBar('สำหรับ หัวหน้าหน่วยงาน', 'เรื่องแจ้งซ่อมของหน่วยงาน — เลือกหน่วยงาน', "navigateTo('home')") +
       '<div class="ur-body">';
     if (unitAuthed()) h += '<div class="ur-msg s">' + ic('check', 16) + '<div>ยืนยันรหัสผ่านแล้ว — เลือกหน่วยงานได้เลย <span class="nw">ไม่ต้องใส่รหัสซ้ำ</span></div></div>';
-    h += lineJoinHtml('หัวหน้าหน่วยงาน รับแจ้งเตือนเมื่อมีเรื่องมอบหมายให้หน่วยงาน · ผจก./รจก. เลือก “(ทุกแผนก)” เพื่อรับแจ้งเตือนทุกแผนกในสังกัด');
+    h += lineJoinHtml('หัวหน้าหน่วยงาน รับแจ้งเตือนเมื่อมีเรื่องมอบหมายให้หน่วยงาน · ผจก./รจก. เลือก “ผจก.” ท้ายรายการแผนก รับแจ้งเตือนเฉพาะตอนมอบหมายงาน และตอนปิดงาน');
     UNIT_GROUPS.forEach(g => {
       const units = g.ids.map(id => RESPONSIBLE_UNITS.find(u => u.id === id)).filter(Boolean);
       const total = units.reduce((s, u) => s + unitWaiting(u.name).length, 0);
@@ -3597,8 +3601,8 @@
           '<td class="c"><button class="ur-icon-btn danger" title="ลบผู้ใช้นี้" onclick="deleteLineUser(' + ja(m.id) + ')">' + ic('trash', 14) + '</button></td></tr>';
       });
     });
-    // ── ผจก./รจก. (รับแจ้งเตือนทุกแผนกในสังกัด) ──
-    h += '<div class="ur-sec-t" style="margin:4px 0 8px">ผจก./รจก. — ได้รับแจ้งเตือนของทุกแผนกในสังกัด</div><div class="ur-adm-list">' +
+    // ── ผจก./รจก. (แจ้งเพื่อทราบ: มอบหมายงาน + ปิดงาน ของแผนกในสังกัด) ──
+    h += '<div class="ur-sec-t" style="margin:4px 0 8px">ผจก./รจก. — ได้รับแจ้งเตือนเมื่อมอบหมายงานให้แผนกในสังกัด <span class="nw">และเมื่อปิดงาน</span></div><div class="ur-adm-list">' +
       MGR_OFFICES.map(o => {
         const ms = users.filter(([, u]) => Array.isArray(u.managerOf) && u.managerOf.includes(o));
         return '<div class="ur-adm-row" style="align-items:flex-start"><b style="width:118px;flex:none;color:#1E3A5F">' + esc(mgrTitle(o)) + '<br>' + esc(o) + '</b><div style="flex:1;min-width:0">' +

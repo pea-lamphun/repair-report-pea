@@ -37,7 +37,7 @@ const UNITS = {
   20: 'กฟส.แม่ทา', 21: 'กฟส.นครเจดีย์', 22: 'กฟส.เวียงหนองล่อง', 23: 'กฟส.ทุ่งหัวช้าง', 24: 'กฟส.แม่ตืน',
   25: 'อื่นๆ'
 };
-// mgr: true → มีตัวเลือก “ผจก. (ทุกแผนก)” รับแจ้งเตือนของทุกแผนกในสังกัด (เก็บที่ managerOf)
+// mgr: true → มีตัวเลือก “ผจก.” / “ผจก./รจก.” (เก็บที่ managerOf) — แจ้งเพื่อทราบเฉพาะตอนมอบหมายงานให้แผนกในสังกัด และตอนปิดงาน
 // mgrTitle: ชื่อตำแหน่งที่แสดง (กฟจ.ลำพูน = ผจก./รจก. · กฟส.S = ผจก.)
 const GROUPS = [
   { name: 'กฟจ.ลำพูน', ids: [1, 2, 3, 4, 5, 6, 7], mgr: true, mgrTitle: 'ผจก./รจก.' },
@@ -49,7 +49,7 @@ const GROUPS = [
   { name: 'อื่นๆ', ids: [25] }
 ];
 const mgrTitle = office => ((GROUPS.find(g => g.name === office) || {}).mgrTitle || 'ผจก.');
-// การไฟฟ้าที่มี ผจก./รจก. รับแจ้งเตือนทุกแผนก (กฟจ.ลำพูน + กฟส.S) — ไม่ใช่ก็คืนค่าว่าง
+// การไฟฟ้าที่มี ผจก./รจก. (กฟจ.ลำพูน + กฟส.S) — ไม่ใช่ก็คืนค่าว่าง
 function mgrOfficeOfUnit(unitName) {
   const id = Object.keys(UNITS).find(k => UNITS[k] === unitName);
   const g = GROUPS.find(x => x.mgr && x.ids.includes(Number(id)));
@@ -106,8 +106,8 @@ function unitPicker(gi) {
   if (!g) return groupPicker();
   const opts = g.ids.map(id => ({ label: shortUnit(id, g), data: 'reg=unit&u=' + id, display: UNITS[id] }));
   const t = mgrTitle(g.name);
-  if (g.mgr) opts.push({ label: t + ' (ทุกแผนก)', data: 'reg=mgr&g=' + gi, display: t + g.name + ' (รับแจ้งเตือนทุกแผนก)' });
-  return qText('เลือกหน่วยงานที่รับผิดชอบ (' + g.name + ') 👇' + (g.mgr ? '\n' + t + ' เลือก “' + t + ' (ทุกแผนก)” เพื่อรับแจ้งเตือนของทุกแผนกในสังกัด' : ''),
+  if (g.mgr) opts.push({ label: t, data: 'reg=mgr&g=' + gi, display: t + g.name });
+  return qText('เลือกหน่วยงานที่รับผิดชอบ (' + g.name + ') 👇' + (g.mgr ? '\n' + t + ' เลือก “' + t + '” รับแจ้งเตือนเฉพาะตอนมอบหมายงานให้แผนกในสังกัด และตอนปิดงาน' : ''),
     opts.concat([{ label: '« ย้อนกลับ', data: 'reg=start', display: 'ย้อนกลับ' }]));
 }
 function statusText(u) {
@@ -116,7 +116,7 @@ function statusText(u) {
   const mgr = Array.isArray(u.managerOf) ? u.managerOf : [];
   return 'ข้อมูลของ ' + (u.displayName || 'ท่าน') + '\n' +
     (units.length ? '🏢 หน่วยงาน:\n' + units.map(n => '• ' + n).join('\n') : '🏢 หน่วยงาน: -') +
-    (mgr.length ? '\n👔 ผู้บริหาร (รับแจ้งเตือนทุกแผนก):\n' + mgr.map(n => '• ' + mgrTitle(n) + n).join('\n') : '') +
+    (mgr.length ? '\n👔 ผู้บริหาร (แจ้งตอนมอบหมายงาน / ปิดงาน):\n' + mgr.map(n => '• ' + mgrTitle(n) + n).join('\n') : '') +
     '\n🔑 สิทธิ์ Admin: ' + (u.isAdmin ? 'ได้รับแล้ว' : u.adminRequested ? 'รอยืนยันจาก Admin' : 'ไม่มี');
 }
 
@@ -183,8 +183,8 @@ async function handleEvent(ev) {
       const cur = await loadUser(uid);
       const list = (cur && cur.status !== 'inactive' && Array.isArray(cur.managerOf) ? cur.managerOf : []).filter(n => n !== g.name).concat([g.name]);
       const u = await saveUser(uid, { managerOf: list, role: mgrTitle(g.name) });
-      return reply(tok, qText('✅ ลงทะเบียนแล้ว: ' + mgrTitle(g.name) + g.name + '\nท่านจะได้รับแจ้งเตือนของทุกแผนกในสังกัด (' + g.ids.map(id => shortUnit(id, g)).join(' ') + ')' +
-        ' ทั้งเรื่องที่มอบหมาย การตอบรับ การขอปิดงาน อนุมัติ และตีกลับ\n\n' + statusText(u),
+      return reply(tok, qText('✅ ลงทะเบียนแล้ว: ' + mgrTitle(g.name) + g.name + '\nท่านจะได้รับแจ้งเตือนเพื่อทราบ 2 ครั้งต่อเรื่อง คือ ตอน Admin มอบหมายงานให้แผนกในสังกัด (' + g.ids.map(id => shortUnit(id, g)).join(' ') + ')' +
+        ' และตอนแก้ไขเสร็จ ปิดงานแล้ว\n\n' + statusText(u),
         [{ label: 'เพิ่มหน่วยงานอื่น', data: 'reg=start', display: 'เพิ่มหน่วยงานอื่น' }, BTN_STATUS, { label: 'ยกเลิกการลงทะเบียน', text: 'ยกเลิก' }]));
     }
     if (act === 'admin') {
@@ -224,11 +224,12 @@ async function notify(body) {
   const isMgr = (u, office) => !!office && Array.isArray(u.managerOf) && u.managerOf.includes(office);
   if (body.target === 'admins') to = all.filter(u => u.isAdmin === true);
   else if (body.target === 'unit' || body.target === 'managers') {
-    // unit = หัวหน้าแผนก + ผจก./รจก. ของการไฟฟ้านั้น · managers = เฉพาะ ผจก./รจก. (สำเนาการตอบรับ/ขอปิดงาน)
+    // unit = เฉพาะหัวหน้าแผนก · managers = เฉพาะ ผจก./รจก. ของการไฟฟ้านั้น (หน้าเว็บส่งเฉพาะตอนมอบหมายงาน / ปิดงาน)
     const name = String(body.unitName || '');
     if (!Object.values(UNITS).includes(name)) return { success: false, error: 'unknown unit' };
     const office = mgrOfficeOfUnit(name);
-    to = all.filter(u => isMgr(u, office) || (body.target === 'unit' && Array.isArray(u.unitNames) && u.unitNames.includes(name)));
+    to = body.target === 'managers' ? all.filter(u => isMgr(u, office))
+      : all.filter(u => Array.isArray(u.unitNames) && u.unitNames.includes(name));
   } else return { success: false, error: 'bad target' };
   const ids = [...new Set(to.map(u => u.userId))];
   if (!ids.length) return { success: false, count: 0, error: 'no registered user' };
@@ -261,7 +262,7 @@ module.exports = async function handler(req, res) {
     const configured = { token: !!process.env.LINE_CHANNEL_ACCESS_TOKEN, secret: !!process.env.LINE_CHANNEL_SECRET, db: !!process.env.FIREBASE_DB_SECRET };
     let bot = null;
     if (configured.token) { try { const b = await line('/v2/bot/info', undefined, 'GET'); bot = { basicId: b.basicId, displayName: b.displayName, pictureUrl: b.pictureUrl }; } catch (e) { bot = { error: 'token ใช้ไม่ได้' }; } }
-    return send(res, 200, { ok: true, service: 'repair-report-webhook', version: '1.5.0', configured, bot });
+    return send(res, 200, { ok: true, service: 'repair-report-webhook', version: '1.6.0', configured, bot });
   }
   if (req.method !== 'POST') return send(res, 405, { success: false });
 
