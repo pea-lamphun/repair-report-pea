@@ -29,4 +29,4 @@ Environment Variables ที่ต้องตั้งใน Vercel:
 
 Webhook URL สำหรับ LINE: `https://repair-report-pea-line-webhook.vercel.app/api/webhook`
 
-ในแชต LINE: พิมพ์ “ลงทะเบียน” เลือกหน่วยงาน · เลือก “จป.วิชาชีพ (Admin)” แล้วให้ Admin กดยืนยันในหน้าเว็บ (เมนู LINE Users) · “สถานะ” · “ยกเลิก”
+ในแชต LINE: พิมพ์ “ลงทะเบียน” เลือกหน่วยงาน · เลือก “จป.วิชาชีพ (Admin)” เป็น Admin ทันที (Admin เดิมได้รับแจ้งใน LINE, ถอนสิทธิ์/ลบได้ที่เมนู LINE Users) · กฟส.S เลือก “ผจก. (ทุกแผนก)” ได้ · “สถานะ” · “ยกเลิก”
