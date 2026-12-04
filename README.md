@@ -17,7 +17,7 @@
 
 ## LINE webhook (`line-webhook/`)
 
-Vercel Serverless Function — deploy เป็นโปรเจกต์ `repair-report-webhook` (Root Directory = `line-webhook`)
+Vercel Serverless Function — deploy เป็นโปรเจกต์ `repair-report-pea-line-webhook` (Root Directory = `line-webhook`)
 
 Environment Variables ที่ต้องตั้งใน Vercel:
 
@@ -27,6 +27,6 @@ Environment Variables ที่ต้องตั้งใน Vercel:
 | `LINE_CHANNEL_SECRET` | LINE Developers → Basic settings → Channel secret |
 | `FIREBASE_DB_SECRET` | Firebase → Project settings → Service accounts → Database secrets |
 
-Webhook URL สำหรับ LINE: `https://repair-report-webhook.vercel.app/api/webhook`
+Webhook URL สำหรับ LINE: `https://repair-report-pea-line-webhook.vercel.app/api/webhook`
 
 ในแชต LINE: พิมพ์ “ลงทะเบียน” เลือกหน่วยงาน · เลือก “จป.วิชาชีพ (Admin)” แล้วให้ Admin กดยืนยันในหน้าเว็บ (เมนู LINE Users) · “สถานะ” · “ยกเลิก”
