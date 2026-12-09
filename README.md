@@ -13,6 +13,7 @@
 
 - Firebase project `unsafe-report` (ตัวเดียวกับ Unsafe Report) เก็บเรื่องแจ้งซ่อมที่ `repairs/`
 - ใช้ร่วมกับ Unsafe Report: `empLookup`, `empPeople`, `config/adminEmails`, `config/unitPasswordHash`
+- รหัสหัวหน้าหน่วยงาน (ใช้ร่วมกัน 2 ระบบ): ตรวจที่ `unitKeys/<SHA-256 ของรหัส> = true` — คนทั่วไปถามได้ทีละช่อง แต่ดูรายการไม่ได้ จึงไม่เห็นค่ารหัส · เปลี่ยนรหัสที่หน้า Admin ระบบแจ้งซ่อม → ปุ่ม “รหัสหัวหน้าหน่วยงาน” (เขียน `unitKeys` และ `config/unitPasswordHash` พร้อมกัน)
 - LINE แยกจาก Unsafe Report โดยสิ้นเชิง: LINE OA ของระบบแจ้งซ่อมเอง ผู้ใช้ลงทะเบียนในแชต เก็บที่ `repairLineUsers/` (อ่าน/แก้ได้เฉพาะ Admin)
 
 ## LINE webhook (`line-webhook/`)

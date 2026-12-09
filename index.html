@@ -524,13 +524,32 @@
     return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
   }
 
-  // ตรวจรหัสหัวหน้าหน่วยงาน — เทียบกับ hash ใน Firebase
+  // ตรวจรหัสหัวหน้าหน่วยงาน — เข้ารหัสแล้วถามว่ามีช่อง unitKeys/<hash> ไหม
+  //  Firebase Rules: ดูรายการใน unitKeys ไม่ได้ (เฉพาะ Admin) แต่ถามทีละช่องได้ → คนภายนอกไม่เห็นค่ารหัส
+  //  ช่วงเปลี่ยนผ่าน: ถ้ายังไม่มี unitKeys จะเทียบกับ config/unitPasswordHash แบบเดิม (ปิดการอ่านแล้วจะข้ามไปเอง)
+  const UNIT_KEYS_PATH = 'unitKeys';
+  const UNIT_HASH_LEGACY = 'config/unitPasswordHash';   // ค่าเดิม — เก็บคู่กันไว้ (ระบบที่ยังไม่เปลี่ยนใช้ได้) · ปิดไม่ให้คนภายนอกอ่าน
   async function verifyUnitPassword(input) {
-    const snap = await database.ref('config/unitPasswordHash').get();
-    if (!snap.exists()) return false;
-    const stored = snap.val();
-    const inputHash = await hashPassword(input);
-    return inputHash === stored;
+    const h = await hashPassword(input);
+    try {
+      if ((await database.ref(UNIT_KEYS_PATH + '/' + h).get()).val() === true) return true;
+    } catch (e) { /* ยังไม่ตั้ง Rules ของ unitKeys */ }
+    try {
+      const snap = await database.ref(UNIT_HASH_LEGACY).get();
+      return snap.exists() && snap.val() === h;
+    } catch (e) { return false; }
+  }
+  // Admin เข้าระบบ → ทำให้ unitKeys ตรงกับรหัสปัจจุบันเสมอ (เปลี่ยนรหัสใหม่แล้ว รหัสเก่าใช้ไม่ได้)
+  async function syncUnitKeys() {
+    try {
+      const h = (await database.ref(UNIT_HASH_LEGACY).get()).val();
+      if (typeof h !== 'string' || !/^[0-9a-f]{64}$/.test(h)) return;
+      const cur = (await database.ref(UNIT_KEYS_PATH).get()).val() || {};
+      const keys = Object.keys(cur);
+      if (keys.length === 1 && keys[0] === h && cur[h] === true) return;
+      await database.ref(UNIT_KEYS_PATH).set({ [h]: true });
+      console.log('🔑 อัปเดต unitKeys ตามรหัสหัวหน้าหน่วยงานปัจจุบันแล้ว');
+    } catch (e) { console.warn('⚠️ อัปเดต unitKeys ไม่ได้ (ตรวจ Firebase Rules ของ unitKeys):', e && e.message); }
   }
   
   // ================== DATA ==================
@@ -853,12 +872,14 @@
                    e => { state.lineUsersErr = isDenied(e) ? 'denied' : ((e && e.message) || 'error'); console.warn('⚠️ อ่าน LINE Users ไม่ได้:', e && e.message); });
     adminRefs = [pr, lr];
     if (emp.lookupStatus !== 'ok') loadEmpLookup(true);
+    pwCheck();
   }
   function stopAdminListeners() {
     if (adminRefs) adminRefs.forEach(r => r.off());
     adminRefs = null;
     emp.people = {}; emp.peopleStatus = 'idle'; emp._ix = null;
     state.lineUsers = {}; state.lineUsersErr = '';
+    Object.assign(pw, { status: 'idle', keys: null, keysErr: '', exposed: null, urNew: null });
   }
   function peopleIndex() {
     if (emp._ix && emp._ixSrc === emp.people) return emp._ix;
@@ -1723,12 +1744,17 @@
       adminStat('เรื่องทั้งหมด', state.reports.length, '#374151') +
       '</div>';
     h += '<div class="ur-toolbar"><button class="ur-btn ghost sm" onclick="showLineUserModal()">' + ic('send', 15) + ' LINE Users</button>' +
+      '<button class="ur-btn ghost sm" onclick="showUnitPwModal()">' + ic('lock', 15) + ' รหัสหัวหน้าหน่วยงาน</button>' +
       '<button class="ur-btn ghost sm" onclick="navigateTo(\'dashboard\')">' + ic('chart', 15) + ' Dashboard</button>' +
       '<button class="ur-btn ghost sm" onclick="document.getElementById(\'meetingSec\').scrollIntoView({behavior:\'smooth\'})">' + ic('users', 15) + ' เรื่องเข้าที่ประชุม</button></div>';
 
     // ── แจ้งเตือนสำหรับ Admin ──
     if (reportsDenied) {
       h += '<div class="ur-msg e">' + ic('warn', 17) + '<div><b>ยังอ่าน/เขียนข้อมูลแจ้งซ่อมไม่ได้</b> — ต้องเพิ่ม Firebase Rules ของ <span class="ur-mono">repairs</span> ก่อน ตามคู่มือติดตั้ง แล้วโหลดหน้าใหม่</div></div>';
+    }
+    if (pw.status === 'ok' && pwStep() < 4) {
+      h += '<div class="ur-msg w">' + ic('lock', 17) + '<div style="flex:1"><b>รหัสหัวหน้าหน่วยงาน ยังซ่อนไม่ครบ</b> — ' + esc(PW_STEP_TEXT[pwStep()]) +
+        '<div style="margin-top:8px"><button class="ur-btn sm" style="--tc:#B45309;--tg:rgba(180,83,9,.35)" onclick="showUnitPwModal()">' + ic('lock', 15) + ' ดูสถานะ</button></div></div></div>';
     }
     if (state.lineUsersErr === 'denied') {
       h += '<div class="ur-msg e">' + ic('warn', 17) + '<div><b>ยังอ่านรายชื่อ LINE ระบบแจ้งซ่อมไม่ได้</b> — ต้องเพิ่ม Firebase Rules ของ <span class="ur-mono">repairLineUsers</span> ก่อน</div></div>';
@@ -3548,6 +3574,116 @@
     const reg = RESPONSIBLE_UNITS.filter(x => users.some(u => Array.isArray(u.unitNames) && u.unitNames.includes(x.name))).length;
     return '✅ ลงทะเบียนแล้ว ' + reg + ' หน่วยงาน · ❌ ยังไม่ลงทะเบียน ' + (RESPONSIBLE_UNITS.length - reg) + ' หน่วยงาน · 👥 ทั้งหมด ' + users.length + ' คน';
   }
+  // ── รหัสหัวหน้าหน่วยงาน: สถานะการซ่อนค่ารหัส + เปลี่ยนรหัส (เฉพาะ Admin · มีผลทั้งระบบแจ้งซ่อมและ Unsafe Report) ──
+  const UR_PAGE = 'https://pea-lamphun.github.io/unsafe-report-pea/';
+  const pw = { status: 'idle', keys: null, keysErr: '', exposed: null, urNew: null, msg: '' };
+  const PW_STEP_TEXT = {
+    1: 'ต้องเพิ่ม Firebase Rules ของ unitKeys',
+    2: 'รอระบบ Unsafe Report เปลี่ยนมาตรวจรหัสแบบใหม่',
+    3: 'ปิดสิทธิ์อ่าน config/unitPasswordHash ใน Firebase Rules ได้แล้ว'
+  };
+  // 1 = ยังไม่มี unitKeys · 2 = รอ Unsafe Report · 3 = คนภายนอกยังอ่านค่าเดิมได้ · 4 = ซ่อนครบแล้ว
+  function pwStep() {
+    if (!pw.keys) return 1;
+    if (pw.urNew === false) return 2;
+    if (pw.exposed !== false) return 3;
+    return 4;
+  }
+  async function pwCheck() {
+    if (!isFirebaseReady || !state.isAdmin || pw.status === 'loading') return;
+    pw.status = 'loading';
+    await syncUnitKeys();
+    try {
+      pw.keys = Object.keys((await database.ref(UNIT_KEYS_PATH).get()).val() || {}).length; pw.keysErr = '';
+    } catch (e) {
+      pw.keys = null; pw.keysErr = isDenied(e) ? 'denied' : ((e && e.message) || 'error');
+    }
+    // คนภายนอก (ไม่ล็อกอิน) ยังอ่านค่ารหัสเดิมได้ไหม
+    try {
+      const r = await fetch(firebaseConfig.databaseURL + '/' + UNIT_HASH_LEGACY + '.json?t=' + Date.now(), { cache: 'no-store' });
+      pw.exposed = r.ok ? (await r.json()) !== null : false;
+    } catch (e) { pw.exposed = null; }
+    // ระบบ Unsafe Report ใช้ unitKeys แล้วหรือยัง
+    try {
+      const t = await (await fetch(UR_PAGE + '?t=' + Date.now(), { cache: 'no-store' })).text();
+      pw.urNew = t.indexOf(UNIT_KEYS_PATH) >= 0;
+    } catch (e) { pw.urNew = null; }
+    pw.status = 'ok';
+    safeRender();
+    if (document.getElementById('unitPwModal')) showUnitPwModal(true);
+  }
+  function pwRow(ok, title, note) {
+    const c = ok === true ? ['#059669', '#D1FAE5', 'check'] : ok === false ? ['#B45309', '#FEF3C7', 'warn'] : ['#6B7280', '#F3F4F6', 'info'];
+    return '<div style="display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid #F3F4F6">' +
+      '<span style="width:26px;height:26px;border-radius:9px;display:grid;place-items:center;flex:none;background:' + c[1] + ';color:' + c[0] + '">' + ic(c[2], 15) + '</span>' +
+      '<div style="flex:1;min-width:0"><div style="font-weight:600;font-size:14px">' + title + '</div>' +
+      (note ? '<div class="ur-hint" style="margin:2px 0 0">' + note + '</div>' : '') + '</div></div>';
+  }
+  function unitPwBody() {
+    if (pw.status !== 'ok') return '<div class="ur-hint">กำลังตรวจสถานะ…</div>';
+    const step = pwStep();
+    let h = '<div class="ur-lbl" style="margin-bottom:2px">สถานะการซ่อนค่ารหัสจากคนภายนอก</div>';
+    h += pwRow(!!pw.keys, '1. ที่เก็บรหัสแบบใหม่ (unitKeys)',
+      pw.keys ? 'พร้อมใช้งาน' : pw.keysErr === 'denied'
+        ? 'ต้องเพิ่ม Firebase Rules ของ <span class="ur-mono">unitKeys</span> ก่อน'
+        : 'ยังไม่มีข้อมูล — ' + esc(pw.keysErr || 'ไม่พบรหัสเดิม'));
+    h += pwRow(pw.urNew, '2. ระบบ Unsafe Report ตรวจรหัสแบบใหม่',
+      pw.urNew === true ? 'เรียบร้อย' : pw.urNew === false ? 'รอแชตระบบ Unsafe Report แก้และขึ้นระบบ' : 'ตรวจไม่ได้ในขณะนี้');
+    h += pwRow(pw.exposed === false, '3. ปิดไม่ให้คนภายนอกอ่านค่ารหัส',
+      pw.exposed === false ? 'ซ่อนแล้ว — คนภายนอกอ่านค่ารหัสไม่ได้' : pw.exposed === true
+        ? (step === 3 ? 'ปิดสิทธิ์อ่าน <span class="ur-mono">config/unitPasswordHash</span> ใน Firebase Rules ได้แล้ว' : 'ยังเปิดอยู่ — ปิดได้หลังข้อ 1–2 เรียบร้อย')
+        : 'ตรวจไม่ได้ในขณะนี้');
+    h += '<div class="ur-lbl" style="margin:18px 0 6px">เปลี่ยนรหัสหัวหน้าหน่วยงาน</div>' +
+      '<div class="ur-msg i" style="margin-bottom:12px">' + ic('info', 16) + '<div>เปลี่ยนครั้งเดียว มีผลทันทีทั้ง<b>ระบบแจ้งซ่อม</b>และ<b>ระบบ Unsafe Report</b> แจ้งรหัสใหม่ให้<span class="nw">หัวหน้าหน่วยงาน</span><span class="nw">ทุกแห่ง</span></div></div>';
+    if (!pw.keys) return h + '<div class="ur-hint">เปลี่ยนรหัสได้เมื่อข้อ 1 พร้อมใช้งาน</div>';
+    h += '<div class="ur-field" style="margin-bottom:12px"><label class="ur-lbl" for="upw1">รหัสใหม่</label>' +
+        '<input id="upw1" class="ur-inp" type="password" autocomplete="new-password" maxlength="64"></div>' +
+      '<div class="ur-field" style="margin-bottom:8px"><label class="ur-lbl" for="upw2">ยืนยันรหัสใหม่</label>' +
+        '<input id="upw2" class="ur-inp" type="password" autocomplete="new-password" maxlength="64"></div>' +
+      '<label style="display:flex;gap:8px;align-items:center;font-size:13.5px;margin-bottom:6px"><input type="checkbox" onchange="togglePwShow(this.checked)"> แสดงรหัส</label>' +
+      '<div class="ur-hint">อย่างน้อย 8 ตัว มีทั้งตัวอักษรและตัวเลข</div>' +
+      '<div id="upwMsg" class="ur-hint" style="color:#B91C1C;font-weight:600">' + esc(pw.msg || '') + '</div>';
+    return h;
+  }
+  function togglePwShow(on) {
+    ['upw1', 'upw2'].forEach(id => { const el = document.getElementById(id); if (el) el.type = on ? 'text' : 'password'; });
+  }
+  function showUnitPwModal(refreshOnly) {
+    const oa = document.getElementById('upw1'), ob = document.getElementById('upw2');
+    const a = oa ? oa.value : '', b = ob ? ob.value : '';
+    if (!refreshOnly) { pw.msg = ''; if (pw.status !== 'loading') { pw.status = 'idle'; pwCheck(); } }
+    openModal({ id: 'unitPwModal', sticky: true, title: '🔐 รหัสหัวหน้าหน่วยงาน', sub: 'ใช้ร่วมกันทั้งระบบแจ้งซ่อมและระบบ Unsafe Report',
+      body: unitPwBody(),
+      foot: '<button class="ur-btn neutral" onclick="closeModal(\'unitPwModal\')">ปิด</button>' +
+        (pw.status === 'ok' && pw.keys ? '<button class="ur-btn" onclick="saveUnitPw()">' + ic('lock', 16) + ' บันทึกรหัสใหม่</button>' : '') });
+    const na = document.getElementById('upw1'), nb = document.getElementById('upw2');
+    if (na) na.value = a;
+    if (nb) nb.value = b;
+  }
+  async function saveUnitPw() {
+    const say = t => { pw.msg = t; const m = document.getElementById('upwMsg'); if (m) m.textContent = t; };
+    const a = (document.getElementById('upw1') || {}).value || '', b = (document.getElementById('upw2') || {}).value || '';
+    if (a.length < 8 || !/[0-9]/.test(a) || !/[A-Za-z\u0E01-\u0E4E]/.test(a)) return say('❌ รหัสต้องมีอย่างน้อย 8 ตัว และมีทั้งตัวอักษรและตัวเลข');
+    if (/\s/.test(a)) return say('❌ รหัสห้ามมีช่องว่าง');
+    if (a !== b) return say('❌ ยืนยันรหัสไม่ตรงกัน');
+    if (!(await verifyAdminLive())) return say('❌ ต้องเข้าสู่ระบบ Admin ก่อน');
+    say('');
+    modalBusy('unitPwModal', true);
+    try {
+      const h = await hashPassword(a);
+      // เขียนพร้อมกันทั้งคู่ (สำเร็จทั้งคู่หรือไม่เปลี่ยนเลย) · unitKeys แทนที่ทั้งชุด → รหัสเดิมใช้ไม่ได้ทันที
+      await database.ref().update({ [UNIT_KEYS_PATH]: { [h]: true }, [UNIT_HASH_LEGACY]: h });
+      try { sessionStorage.removeItem('rpUnitOK'); } catch (e) { }
+      modalBusy('unitPwModal', false);
+      closeModal('unitPwModal');
+      toast('✅ เปลี่ยนรหัสหัวหน้าหน่วยงานแล้ว — มีผลทั้ง 2 ระบบ');
+      pw.status = 'idle'; pwCheck();
+    } catch (e) {
+      modalBusy('unitPwModal', false);
+      say('❌ บันทึกไม่สำเร็จ: ' + (isDenied(e) ? 'ไม่มีสิทธิ์ (ตรวจ Firebase Rules ของ unitKeys และ config)' : ((e && e.message) || 'ผิดพลาด')) + ' — รหัสยังเป็นรหัสเดิม');
+    }
+  }
+
   function showLineUserModal() {
     closeLineUserModal();
     loadLineBot();
