@@ -745,8 +745,15 @@
           { id: 'respUnitId', label: 'หน่วยงานที่รับผิดชอบ', kind: 'unit' } ]
   };
   const DESC_SPEC = { RP: { label: 'รายละเอียดเรื่องที่แจ้ง/ข้อเสนอแนะ' } };
+  // หน่วยงานที่ผู้แจ้งระบุ — ค่าเดิมที่บันทึกไว้ (“ไม่ทราบ … Admin/จป.วิชาชีพ พิจารณา”) แสดงเป็นข้อความปัจจุบัน
+  const RESP_UNKNOWN = 'ไม่ทราบ — ให้ ผจก. พิจารณา';
+  function respUnitText(r) {
+    const n = String((r && r.respUnitName) || '').trim();
+    if (!n) return '';
+    return /^ไม่ทราบ/.test(n) ? RESP_UNKNOWN : n;
+  }
   function subjectRows(r) {
-    return [['พื้นที่/สถานที่ที่ตรวจพบ', r.location], ['หน่วยงานที่รับผิดชอบ (ผู้แจ้งระบุ)', String(r.respUnitName || '').replace('จป.วิชาชีพ', 'Admin')]];
+    return [['พื้นที่/สถานที่ที่ตรวจพบ', r.location], ['หน่วยงานที่รับผิดชอบ (ผู้แจ้งระบุ)', respUnitText(r)]];
   }
   function subjectText(r) { return subjectRows(r).map(p => p[0] + ': ' + (p[1] || '-')).join(' · '); }
   function subjectHtml(r, cls) {
@@ -777,7 +784,7 @@
   function unitOptionsHtml(sel, withUnknown) {
     const s = String(sel == null ? '' : sel);
     let h = '<option value="">-- เลือกหน่วยงานที่รับผิดชอบ --</option>';
-    if (withUnknown) h += '<option value="0"' + (s === '0' ? ' selected' : '') + '>ไม่ทราบ — ให้ Admin พิจารณา</option>';
+    if (withUnknown) h += '<option value="0"' + (s === '0' ? ' selected' : '') + '>' + RESP_UNKNOWN + '</option>';
     UNIT_GROUPS.forEach(g => {
       h += '<optgroup label="' + esc(g.name) + '">' + g.ids.map(id => {
         const u = RESPONSIBLE_UNITS.find(x => x.id === id);
@@ -1744,7 +1751,7 @@
       if (f.kind === 'unit') {
         return '<div class="ur-field"><label class="ur-lbl" for="f_' + f.id + '">' + num() + ' ' + esc(f.label) + req + '</label>' +
           '<select id="f_' + f.id + '" class="ur-inp">' + unitOptionsHtml(fd[f.id], true) + '</select>' +
-          '<div class="ur-hint">ถ้าไม่ทราบ เลือก “ไม่ทราบ — ให้ Admin พิจารณา”</div></div>';
+          '<div class="ur-hint">ถ้าไม่ทราบ เลือก “' + RESP_UNKNOWN + '”</div></div>';
       }
       return '<div class="ur-field"><label class="ur-lbl" for="f_' + f.id + '">' + num() + ' ' + esc(f.label) + req +
           (f.sub ? ' <small>' + esc(f.sub) + '</small>' : '') + '</label>' +
@@ -1932,7 +1939,7 @@
         '<div>' + ic('alert', 14) + ' วันที่พบ: <b>' + esc(fmtDate(r.incidentDate)) + '</b> · ส่งเมื่อ ' + esc(fmtDT(r.createdAt)) + '</div>' +
         '<div>' + ic('user', 14) + ' ผู้แจ้ง: <b>' + esc(reporterDisplay(r)) + '</b> ' + reporterChip(r) +
           (who && who.unit ? ' <span class="ur-hint" style="margin:0">' + esc(who.unit) + '</span>' : '') + '</div>' +
-        '<div>' + ic('building', 14) + ' ผู้แจ้งระบุหน่วยงานที่รับผิดชอบ: <b>' + esc(r.respUnitName || 'ไม่ทราบ') + '</b></div>' +
+        '<div>' + ic('building', 14) + ' ผู้แจ้งระบุหน่วยงานที่รับผิดชอบ: <b>' + esc(respUnitText(r) || 'ไม่ทราบ') + '</b></div>' +
       '</div>' +
       '<div class="ur-edit"><div class="ur-edit-t">' + ic('pen', 15) + ' ตรวจ/แก้ไขข้อมูลก่อนมอบหมาย <span class="nw">(ถ้าจำเป็น)</span></div>' +
         '<div><label class="ur-lbl sm" for="description-' + did + '">' + esc(DESC_SPEC[t].label) + '</label>' +
@@ -2494,7 +2501,7 @@
       Object.assign(o, {
         'พื้นที่/สถานที่': r.location || '',
         'รายละเอียด': r.description || '',
-        'หน่วยงานที่ผู้แจ้งระบุ': r.respUnitName || '',
+        'หน่วยงานที่ผู้แจ้งระบุ': respUnitText(r),
         'สถานะ': STATUS_TEXT[r.status] || '',
         'มอบหมายให้': r.assignedTo || '',
         'วันที่มอบหมาย': r.assignedAt ? new Date(r.assignedAt).toLocaleString('th-TH') : '',
@@ -3292,7 +3299,7 @@
       const uid = parseInt(extra.respUnitId, 10) || 0;
       const u = RESPONSIBLE_UNITS.find(x => x.id === uid);
       extra.respUnitId = u ? uid : 0;
-      extra.respUnitName = u ? u.name : 'ไม่ทราบ (ให้ Admin พิจารณา)';
+      extra.respUnitName = u ? u.name : RESP_UNKNOWN;
     }
 
     if (uploadedImages.length === 0 && !confirm('ไม่มีรูปภาพ ต้องการส่งเรื่องต่อหรือไม่?\n\n(แนะนำให้แนบรูป เพื่อให้หน่วยงานเห็นจุดที่ต้องแก้ไขชัดเจน)')) return;
@@ -3407,7 +3414,7 @@
         row('วันที่พบ', esc(fmtDate(r.incidentDate))) +
         row('ผู้แจ้ง', esc(reporterDisplay(r)) + (who && who.unit && !isAnonReport(r) ? ' (' + esc(who.unit) + ')' : '')) +
         row('สถานที่ที่ตรวจพบ', esc(r.location || '-')) +
-        row('หน่วยงานที่ผู้แจ้งระบุ', esc(String(r.respUnitName || 'ไม่ทราบ').replace('จป.วิชาชีพ', 'Admin'))) +
+        row('หน่วยงานที่ผู้แจ้งระบุ', esc(respUnitText(r) || 'ไม่ทราบ')) +
         row('รายละเอียด', esc(r.description || '-'), 'mf-desc') +
       '</table>' +
       (imgs.length ? '<div class="mf-photos">' + imgs.map((u, i) => '<img src="' + esc(u) + '" alt="รูปประกอบ ' + (i + 1) + '">').join('') + '</div>' : '') +
