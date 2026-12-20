@@ -2540,7 +2540,7 @@
     b += box('📍 พื้นที่/สถานที่', subjectHtml(r, 'ur-subject'));
     b += box('📝 ' + esc(DESC_SPEC[t].label), '<div style="white-space:pre-wrap">' + esc(r.description || '-') + '</div>');
     if (imgs.length) b += box('📷 รูปภาพประกอบ (' + imgs.length + ' รูป)', detailImgs(imgs, 'รูปประกอบ', num));
-    if (imgList(r.mgrDocImages).length || r.mgrDecision) b += mgrDocHtml(r);
+    if (imgList(r.mgrDocImages).length || r.mgrDecision) b += mgrDocHtml(r, { noImages: !state.isAdmin });
     if (r.assignedTo) {
       b += box('🏢 หน่วยงานรับผิดชอบ', '<div><strong>หน่วยงาน:</strong> ' + esc(r.assignedTo) + '</div><div><strong>มอบหมายเมื่อ:</strong> ' + esc(fmtDT(r.assignedAt)) + '</div>' +
         repairRespHtml(r));
@@ -3571,8 +3571,8 @@
   }
 
   // ── แสดงใบสั่งการผู้บริหาร (หน่วยงาน / Admin / รายละเอียด) ──
-  function mgrDocHtml(r) {
-    const docs = imgList(r.mgrDocImages);
+  function mgrDocHtml(r, opt) {
+    const docs = opt && opt.noImages ? [] : imgList(r.mgrDocImages);   // ใบสั่งการมีชื่อผู้แจ้ง — หน้า Dashboard สาธารณะแสดงเฉพาะผลพิจารณา
     if (!docs.length && !r.mgrDecision) return '';
     const dec = r.mgrDecision === 'decline' ? '<span class="ur-chip sm bad">ไม่เห็นควรดำเนินการ</span>'
       : r.mgrDecision === 'approve' ? '<span class="ur-chip sm ok">เห็นควรดำเนินการแก้ไข/ปรับปรุง</span>' : '';
