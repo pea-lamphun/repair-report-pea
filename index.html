@@ -485,6 +485,79 @@
     .ur-adm-row:first-child{border-top:0}
     .nw{white-space:nowrap}
     .ur-xlink-ic{width:36px;height:36px;border-radius:11px;background:#FEE2E2;color:#DC2626;display:grid;place-items:center;flex:none}
+    /* ── เสนอ ผจก. พิจารณาสั่งการ (หน้า Admin) ── */
+    .ur-mgr{margin-top:14px;border:1.5px solid #C7D2FE;background:#F5F7FF;border-radius:16px;padding:14px}
+    .ur-mgr-h{display:flex;align-items:center;gap:7px;font-weight:700;color:#3730A3;font-size:15px;margin-bottom:8px}
+    .ur-mstep{display:flex;gap:10px;padding:10px 0;border-top:1px dashed #C7D2FE}
+    .ur-mstep:first-of-type{border-top:0}
+    .ur-mstep-n{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#E0E7FF;color:#3730A3;font-weight:700;font-size:13px}
+    .ur-mstep.done .ur-mstep-n{background:#D1FAE5;color:#047857}
+    .ur-mstep-b{flex:1;min-width:0}
+    .ur-mstep-t{font-weight:600;font-size:14px;margin:2px 0 8px}
+    .ur-mstep-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+    .ur-mdecs{display:grid;gap:8px}
+    .ur-mdec{display:flex;align-items:center;gap:9px;padding:10px 12px;border:1.5px solid #E5E7EB;border-radius:12px;background:#fff;font-weight:600;font-size:14px;cursor:pointer}
+    .ur-mdec input{width:18px;height:18px;accent-color:var(--tc)}
+    .ur-mdec.on{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 8%,#fff);color:var(--tc)}
+    .ur-munits{margin-top:10px;display:grid;gap:8px}
+    .ur-mug{background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:8px 10px}
+    .ur-mug-n{font-size:12.5px;font-weight:700;color:#4B5563;margin-bottom:6px}
+    .ur-mug-i{display:flex;flex-wrap:wrap;gap:6px}
+    .ur-mu{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1.5px solid #E5E7EB;border-radius:999px;font-size:13.5px;cursor:pointer;background:#fff;white-space:nowrap}
+    .ur-mu input{width:16px;height:16px;accent-color:#059669}
+    .ur-mu.on{border-color:#059669;background:#ECFDF5;color:#047857;font-weight:600}
+    /* ── ใบสั่งการผู้บริหาร (หน่วยงาน/รายละเอียด) ── */
+    .ur-mgrdoc{margin:12px 0;border:1.5px solid #C7D2FE;background:#F8FAFF;border-radius:14px;padding:12px}
+    .ur-mgrdoc-t{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-weight:700;color:#3730A3;font-size:14px;margin-bottom:6px}
+    .ur-mgrdoc-note{font-size:14px;margin:4px 0 8px;white-space:pre-wrap}
+    .ur-mgrdoc-imgs{display:flex;flex-wrap:wrap;gap:10px}
+    .ur-mgrdoc-img{width:clamp(180px,46vw,240px);padding:0;border:1px solid #CBD5E1;border-radius:10px;background:#fff;overflow:hidden;cursor:zoom-in;box-shadow:0 2px 8px rgba(15,23,42,.08);display:flex;flex-direction:column}
+    .ur-mgrdoc-img img{width:100%;height:auto;display:block}
+    .ur-mgrdoc-img span{display:flex;align-items:center;justify-content:center;gap:5px;font-size:12.5px;color:#475569;padding:6px;border-top:1px solid #E2E8F0;background:#F8FAFC}
+    /* ── ใบเสนอพิจารณาสั่งการ (พิมพ์) ── */
+    #printArea{display:none}
+    .mf-page{font-family:'Sarabun',var(--ur-font);color:#111;font-size:14px;line-height:1.4;width:182mm;margin:0 auto}
+    .mf-top{display:flex;justify-content:space-between;font-size:13.5px;color:#111;border-bottom:1.5px solid #111;padding-bottom:1.2mm}
+    .mf-top b{font-size:15px;letter-spacing:.3px}
+    .mf-h1{text-align:center;font-size:22px;font-weight:700;margin:2mm 0 0;line-height:1.3}
+    .mf-h2{text-align:center;font-size:15.5px;font-weight:700;margin:0 0 2mm}
+    .mf-lead{margin:0 0 1mm}
+    .mf-ind{text-indent:12mm;margin-bottom:1.5mm}
+    .mf-info{width:100%;border-collapse:collapse;font-size:14px}
+    .mf-info th,.mf-info td{border:1px solid #888;padding:.8mm 2mm;vertical-align:top;text-align:left}
+    .mf-info th{width:41mm;background:#F3F4F6;font-weight:700;white-space:nowrap}
+    .mf-desc{white-space:pre-wrap}
+    .mf-photos{display:flex;gap:3mm;margin-top:1.8mm}
+    .mf-photos img{flex:none;width:58mm;height:30mm;object-fit:contain;background:#F3F4F6;border:1px solid #ccc}
+    .mf-decide{margin-top:2.5mm;border:1.5px solid #111;padding:1.8mm 3.5mm 2mm}
+    .mf-dt{font-weight:700;font-size:16px;text-align:center;margin-bottom:1mm}
+    .mf-opt{display:flex;align-items:center;flex-wrap:wrap;margin-top:1mm}
+    .mf-box{display:inline-block;flex:none;width:4.4mm;height:4.4mm;border:1.4px solid #111;border-radius:.6mm;margin-right:2mm}
+    .mf-note{font-size:12.5px;color:#444;margin-left:1.5mm}
+    .mf-units{margin:1.2mm 0 0 6.4mm;display:grid;grid-template-columns:1fr 1fr;gap:0 5mm}
+    .mf-ug{display:flex;gap:2mm;padding:.8mm 0;border-bottom:1px dotted #bbb}
+    .mf-ug.full{grid-column:1 / -1}
+    .mf-ugn{flex:none;width:22mm;font-weight:700;font-size:13.5px}
+    .mf-ugi{flex:1;display:flex;flex-wrap:wrap;gap:.6mm 4.5mm;font-size:13.5px}
+    .mf-u{display:inline-flex;align-items:center;white-space:nowrap}
+    .mf-u .mf-box{width:3.8mm;height:3.8mm;margin-right:1.3mm}
+    .mf-ln{display:flex;align-items:flex-end;gap:2mm;height:6.6mm;margin-left:6.4mm}
+    .mf-ln span{flex:none}
+    .mf-ln i{flex:1;border-bottom:1px dotted #222;margin-bottom:1.2mm}
+    .mf-sign{width:86mm;margin:2mm 0 0 auto}
+    .mf-sl{display:flex;align-items:flex-end;gap:1.5mm;height:7.4mm}
+    .mf-sl i{flex:1;border-bottom:1px dotted #222;margin-bottom:1.3mm}
+    .mf-sl span{flex:none}
+    .mf-foot{margin-top:2mm;border-top:1px solid #999;padding-top:1mm;font-size:11.5px;color:#222;display:flex;justify-content:space-between;gap:4mm}
+    @media print{
+      @page{size:A4 portrait;margin:11mm 12mm}
+      html,body{background:#fff!important}
+      body>*:not(#printArea){display:none!important}
+      #printArea{display:block!important}
+      .mf-page{break-after:page;page-break-after:always}
+      .mf-page:last-child{break-after:auto;page-break-after:auto}
+      .mf-page *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    }
   </style>
 </head>
 <body>
@@ -614,7 +687,7 @@
   // ================== ระบบแจ้งซ่อม — แยกออกมาจากระบบ Unsafe Report ==================
   //  ใช้ Firebase ชุดเดียวกับ Unsafe Report (ทะเบียนรายชื่อ · LINE Users · รายชื่อ Admin · รหัสหัวหน้าหน่วยงาน ใช้ร่วมกัน)
   //  แต่เก็บเรื่องแจ้งซ่อมแยกไว้ที่ repairs/ — ไม่ปนกับรายงานความปลอดภัยใน reports/
-  const APP_VERSION = '1.0.0';
+  const APP_VERSION = '1.1.0';
   const DB_PATH = 'repairs';          // ที่เก็บเรื่องแจ้งซ่อมของระบบนี้
   const NUM_PREFIX = 'RP';            // เลขที่เรื่อง: RP + ปี(พ.ศ. 2 หลัก)เดือนวัน + ลำดับ 3 หลัก เช่น RP691204001
   const MEETING_DAYS = 30;            // ค้างเกินกี่วัน จึงเข้าวาระประชุมผู้บริหารประจำเดือน
@@ -973,7 +1046,7 @@
     'ไม่ประสงค์ออกนาม', 'ทะเบียน', 'รายชื่อ', 'พนักงาน', 'ตอนเย็น', 'ตอนเช้า', 'ไฟฟ้า', 'เครื่องปรับอากาศ', 'อาคารสำนักงาน', 'สำนักงาน',
     'เรียบร้อย', 'งบประมาณ', 'ประจำเดือน', 'วันที่', 'ได้ทันที', 'ไม่ได้', 'รอตอบรับ', 'ให้ตอบรับ', 'ย้ายมาแล้ว', 'ขั้นตอน', 'คู่มือติดตั้ง',
     'ตีกลับแก้ไข', 'หรือข้อเสนอแนะ', 'รหัสผ่าน', 'รหัสซ้ำ', 'ทางเดิน', 'หลอดไฟ', 'ประตู', 'หน้าต่าง', 'โต๊ะทำงาน', 'ลานจอดรถ',
-    '(ถ้าจำเป็น)', '(ถ้ามี)',
+    '(ถ้าจำเป็น)', '(ถ้ามี)', 'แก้ไข/ปรับปรุง', 'ไม่เห็นควรดำเนินการ', 'เห็นควรดำเนินการ', 'เห็นควร', 'ผจก./รจก.', 'ใบสั่งการ', 'ใบเสนอ', 'พิจารณา', 'สั่งการ', 'ลงนาม',
     'ลงทะเบียน', 'เพิ่มเพื่อน', 'แจ้งเตือน', 'รอยืนยัน', 'ถอนสิทธิ์', 'ยืนยัน',
     'วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันพฤหัส', 'วันศุกร์', 'วันเสาร์', 'วันอาทิตย์', 'สัปดาห์', 'พรุ่งนี้'
   ].sort((a, b) => b.length - a.length);
@@ -981,7 +1054,7 @@
   const KEEP_RE = new RegExp('(' + [
     '\\d{1,2}\\/\\d{1,2}\\/\\d{4}(?: \\d{1,2}:\\d{2}(?::\\d{2})?)?',      // 4/12/2569 06:20:01
     '\\d{1,2} (?:' + TH_MONTHS + ') \\d{4}',                               // 4 ธันวาคม 2569
-    'กฟ[จส]\\.[ก-๙]+(?:\\(XS\\))?',                                       // กฟจ.ลำพูน · กฟส.ป่าซาง
+    '(?:ผ[ก-๙]{1,4}\\. )?กฟ[จส]\\.[ก-๙]+(?:\\(XS\\))?',                       // ผบร. กฟจ.ลำพูน · กฟส.ป่าซาง
     '\\d+ (?:วัน|รูป|เรื่อง|ครั้ง|รายการ|คน|หน่วยงาน)',
     KEEP_WORDS.map(w => w.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&')).join('|')
   ].join('|') + ')', 'g');
@@ -1300,6 +1373,27 @@
     }
   }
   function unitNameOf(unitId) { const u = RESPONSIBLE_UNITS.find(x => x.id === unitId); return u ? u.name : ''; }
+  // ── หลายหน่วยงานในเรื่องเดียว (ผจก. สั่งการได้หลายหน่วยงาน — ทุกหน่วยงานเห็นใบเดียวกัน ใครแก้เสร็จก็แนบรูปขอปิดงานได้) ──
+  //  assignedUnitIds = [id…] · assignedUnitId = หน่วยงานแรก · assignedTo = ชื่อทุกหน่วยงานคั่นด้วย “, ” (ให้หน้าจอ/ข้อมูลเดิมอ่านได้)
+  function unitIdsOf(r) {
+    if (!r) return [];
+    let ids = r.assignedUnitIds;
+    if (ids && typeof ids === 'object' && !Array.isArray(ids)) ids = Object.values(ids);
+    if (Array.isArray(ids) && ids.length) {
+      const out = [];
+      ids.map(Number).forEach(id => { if (out.indexOf(id) < 0 && RESPONSIBLE_UNITS.some(u => u.id === id)) out.push(id); });
+      if (out.length) return out;
+    }
+    const u = r.assignedUnitId ? RESPONSIBLE_UNITS.find(x => x.id === Number(r.assignedUnitId)) : RESPONSIBLE_UNITS.find(x => x.name === r.assignedTo);
+    return u ? [u.id] : [];
+  }
+  function isUnitOf(r, unit) { return !!unit && unitIdsOf(r).indexOf(unit.id) >= 0; }
+  function unitNamesOf(r) { return unitIdsOf(r).map(unitNameOf).filter(Boolean); }
+  // หน่วยงานที่กำลังเปิดหน้าอยู่ (หัวหน้าหน่วยงาน) — ใช้บันทึกว่าใครตอบรับ/แนบรูป
+  function actingUnitName(r) {
+    const u = RESPONSIBLE_UNITS.find(x => x.id === state.selectedUnitId);
+    return u && isUnitOf(r, u) ? u.name : (unitNamesOf(r)[0] || r.assignedTo || '');
+  }
   // ข้อมูล LINE OA (สำหรับปุ่มเพิ่มเพื่อน) — ถามจาก webhook ครั้งเดียว
   async function loadLineBot() {
     if (lineBot.status !== 'idle') return;
@@ -1329,23 +1423,31 @@
   //  1) Admin มอบหมายงานให้แผนกในสังกัด  2) แก้ไขเสร็จ Admin อนุมัติปิดงานแล้ว
   const MGR_OFFICES = ['กฟจ.ลำพูน', 'กฟส.ป่าซาง', 'กฟส.บ้านโฮ่ง', 'กฟส.ลี้', 'กฟส.บ้านธิ'];
   const mgrTitle = o => o === 'กฟจ.ลำพูน' ? 'ผจก./รจก.' : 'ผจก.';
-  function notifyManagers(report, unitId, kind) {
-    const name = unitNameOf(unitId), office = MGR_OFFICES.find(o => name.endsWith(' ' + o));
-    if (!office) return Promise.resolve(false);
-    const closed = kind === 'closed', color = closed ? '#059669' : LC;
-    const msg = flexMessage({
-      alt: (closed ? '✅ ปิดงานแล้ว ' : '📋 มอบหมายงาน ') + report.reportNumber + ' (เพื่อทราบ)',
-      head: closed ? '✅ แก้ไขเสร็จ ปิดงานแล้ว (เพื่อทราบ)' : '📋 มอบหมายงานแจ้งซ่อม (เพื่อทราบ)', headColor: color, number: report.reportNumber,
-      fields: [flexField(closed ? '🏢 หน่วยงานที่แก้ไข' : '🏢 มอบหมายให้', name, color),
-               flexField('📍 พื้นที่/สถานที่', report.location, color),
-               flexField('📝 เรื่องที่แจ้ง', report.description, color, { max: 200 })],
-      callouts: [closed
-        ? flexCallout('✅ หน่วยงานแก้ไขเรียบร้อย\nAdmin ตรวจสอบและอนุมัติปิดงานแล้ว', '#065F46', '#D1FAE5')
-        : flexCallout('📌 Admin มอบหมายเรื่องนี้ให้แผนกในสังกัดแล้ว\nระบบจะแจ้งอีกครั้งเมื่อแก้ไขเสร็จและปิดงาน', '#134E4A', '#CCFBF1')],
-      btnLabel: '🔗 ดูในระบบ', btnUri: LINK_TRACKING + '&unit=' + unitId, btnColor: closed ? '#10B981' : LC,
-      footNote: 'แจ้ง ' + mgrTitle(office) + office + ' เพื่อทราบ'
+  function notifyManagers(report, unitIds, kind) {
+    const ids = (Array.isArray(unitIds) ? unitIds : [unitIds]).filter(id => unitNameOf(id));
+    const byOffice = {};
+    ids.forEach(id => {
+      const name = unitNameOf(id), office = MGR_OFFICES.find(o => name.endsWith(' ' + o));
+      if (office) (byOffice[office] = byOffice[office] || []).push(id);
     });
-    return notifyLine({ target: 'managers', unitName: name }, msg).catch(() => false);
+    const closed = kind === 'closed', color = closed ? '#059669' : LC;
+    const allNames = ids.map(unitNameOf).join('\n');
+    return Promise.all(Object.keys(byOffice).map(office => {
+      const first = byOffice[office][0];
+      const msg = flexMessage({
+        alt: (closed ? '✅ ปิดงานแล้ว ' : '📋 มอบหมายงาน ') + report.reportNumber + ' (เพื่อทราบ)',
+        head: closed ? '✅ แก้ไขเสร็จ ปิดงานแล้ว (เพื่อทราบ)' : '📋 มอบหมายงานแจ้งซ่อม (เพื่อทราบ)', headColor: color, number: report.reportNumber,
+        fields: [flexField(closed ? '🏢 หน่วยงานที่รับผิดชอบ' : '🏢 มอบหมายให้', allNames, color),
+                 flexField('📍 พื้นที่/สถานที่', report.location, color),
+                 flexField('📝 เรื่องที่แจ้ง', report.description, color, { max: 200 })],
+        callouts: [closed
+          ? flexCallout('✅ หน่วยงานแก้ไขเรียบร้อย\nAdmin ตรวจสอบและอนุมัติปิดงานแล้ว', '#065F46', '#D1FAE5')
+          : flexCallout('📌 มอบหมายตามที่ผู้บริหารพิจารณาสั่งการแล้ว\nระบบจะแจ้งอีกครั้งเมื่อแก้ไขเสร็จและปิดงาน', '#134E4A', '#CCFBF1')],
+        btnLabel: '🔗 ดูในระบบ', btnUri: LINK_TRACKING + '&unit=' + first, btnColor: closed ? '#10B981' : LC,
+        footNote: 'แจ้ง ' + mgrTitle(office) + office + ' เพื่อทราบ'
+      });
+      return notifyLine({ target: 'managers', unitName: unitNameOf(first) }, msg).catch(() => false);
+    }));
   }
 
   // LINE ไม่รับข้อความว่าง — แทนด้วย "-" และตัดความยาว
@@ -1401,15 +1503,15 @@
     const msg = flexMessage({
       alt: '🔧 แจ้งซ่อม/ข้อเสนอแนะใหม่ ' + report.reportNumber,
       head: '🔧 แจ้งซ่อม/ข้อเสนอแนะใหม่', headColor: LC, number: report.reportNumber, fields: fields,
-      callouts: [flexCallout('⏳ กรุณาเข้าระบบเพื่อมอบหมายหน่วยงาน', '#B45309', '#FEF3C7')],
-      btnLabel: '🔗 เข้าระบบมอบหมายงาน', btnUri: LINK_ADMIN, btnColor: LC
+      callouts: [flexCallout('⏳ กรุณาพิมพ์ใบเสนอ ผจก. พิจารณาสั่งการ\nเมื่อลงนามแล้ว แนบรูปใบสั่งการและมอบหมายในระบบ', '#B45309', '#FEF3C7')],
+      btnLabel: '🔗 เข้าระบบ Admin', btnUri: LINK_ADMIN, btnColor: LC
     });
     return notifyLine({ target: 'admins' }, msg);
   }
 
   // แจ้ง Admin เมื่อหน่วยงานแนบรูปขอปิดงาน (รออนุมัติ)
   async function notifyAdminPendingApproval(report) {
-    const fields = [flexField('🏢 หน่วยงานที่แก้ไข', report.assignedTo, LC)];
+    const fields = [flexField('🏢 หน่วยงานที่แก้ไข', report.resolvedByUnit || report.assignedTo, LC)];
     fields.push(flexField('📍 พื้นที่/สถานที่', report.location, LC));
     fields.push(flexField('📷 สิ่งที่แนบ', attachSummary(report), LC));
     if (report.resolveNote) fields.push(flexField('💬 หมายเหตุจากหน่วยงาน', report.resolveNote, LC, { max: 150, size: 'sm', vcolor: '#666666' }));
@@ -1426,7 +1528,7 @@
   async function notifyAdminRepairResponse(report) {
     const R = REPAIR_RESP[report.repairResponse] || REPAIR_RESP.fix_now;
     const fields = [
-      flexField('🏢 หน่วยงาน', report.assignedTo, LC),
+      flexField('🏢 หน่วยงาน', report.repairRespondUnit || report.assignedTo, LC),
       flexField('📍 พื้นที่/สถานที่', report.location, LC),
       flexField('📝 เรื่องที่แจ้ง', report.description, LC, { max: 100, size: 'sm', vcolor: '#666666' })
     ];
@@ -1448,6 +1550,10 @@
     const fields = [flexField('📅 วันที่พบ', fmtDate(report.incidentDate), LC)];
     fields.push(flexField('📍 พื้นที่/สถานที่', report.location, LC));
     fields.push(flexField('📝 เรื่องที่แจ้ง', report.description, LC, { max: 300 }));
+    const others = unitIdsOf(report).filter(id => id !== unitId).map(unitNameOf);
+    if (others.length) fields.push(flexField('👥 หน่วยงานร่วม', others.join('\n'), LC, { size: 'sm' }));
+    if (report.mgrNote) fields.push(flexField('🖊️ ข้อสั่งการผู้บริหาร', report.mgrNote, LC, { max: 300, size: 'sm' }));
+    if (imgList(report.mgrDocImages).length) fields.push(flexField('📄 ใบสั่งการ', 'ผู้บริหารลงนามสั่งการแล้ว — ดูใบสั่งการในระบบ', LC, { size: 'sm', vcolor: '#666666' }));
     const msg = flexMessage({
       alt: '🔧 แจ้งซ่อม/แจ้งข้อเสนอแนะปรับปรุง ' + report.reportNumber,
       head: '🔧 แจ้งซ่อม/แจ้งข้อเสนอแนะปรับปรุง', headColor: LC, number: report.reportNumber, fields: fields,
@@ -1455,7 +1561,6 @@
       btnLabel: '🔗 เข้าระบบตอบรับ', btnUri: LINK_TRACKING + '&unit=' + unitId, btnColor: LC,
       footNote: '⚠️ กรุณาตอบรับภายใน 7 วัน'
     });
-    notifyManagers(report, unitId, 'assigned');
     return notifyLine({ target: 'unit', unitName: unitNameOf(unitId) }, msg);
   }
 
@@ -1468,7 +1573,6 @@
       callouts: [flexCallout('✅ การแก้ไขของท่านผ่านการตรวจสอบแล้ว\nขอบคุณที่ช่วยดูแลสถานที่ทำงานครับ', '#065F46', '#D1FAE5')],
       btnLabel: '🔗 ดูรายละเอียดในระบบ', btnUri: LINK_TRACKING + '&unit=' + unitId, btnColor: '#10B981'
     });
-    notifyManagers(report, unitId, 'closed');
     return notifyLine({ target: 'unit', unitName: unitNameOf(unitId) }, msg);
   }
 
@@ -1580,7 +1684,7 @@
             <div class="ur-tile-cta">เริ่มแจ้งเรื่อง <span class="ur-tile-arrow">${ic('chev', 15, 2.5)}</span></div>
           </button>
           <div class="ur-tiles" style="margin-top:14px">
-            ${tile('ur-c-blue', 'shieldok', 'สำหรับ Admin', 'มอบหมายงาน อนุมัติปิดงาน <span class="nw">เรื่องเข้าที่ประชุม</span>', 'showPasswordModal()')}
+            ${tile('ur-c-blue', 'shieldok', 'สำหรับ Admin', '<span class="nw">เสนอ ผจก.</span> มอบหมายงาน อนุมัติปิดงาน <span class="nw">เรื่องเข้าที่ประชุม</span>', 'showPasswordModal()')}
             ${tile('ur-c-orange', 'clipboard', 'สำหรับ หัวหน้าหน่วยงาน', 'ตอบรับเรื่อง และแนบรูปหลังการแก้ไข', "navigateTo('tracking')")}
             ${tile('ur-c-violet', 'chart', 'Dashboard', 'สถิติและเรื่องแจ้งซ่อมทั้งหมด', "navigateTo('dashboard')")}
           </div>
@@ -1678,6 +1782,8 @@
     let t = STATUS_TEXT[r.status] || 'อื่นๆ', k = STATUS_CHIP[r.status] || 'mute';
     if (r.status === 'assigned' && r.returnReason) { t = 'ถูกตีกลับ'; k = 'warn'; }
     if (r.status === 'assigned' && !r.repairResponse) { t = 'รอหน่วยงานตอบรับ'; k = 'warn'; }
+    if (r.status === 'rejected' && r.mgrDecision === 'decline') { t = 'ไม่ดำเนินการ (ผู้บริหารไม่เห็นควร)'; }
+    if (r.status === 'pending') { t = imgList(r.mgrDocImages).length ? 'ผู้บริหารลงนามแล้ว รอมอบหมาย' : r.mgrPrintedAt ? 'เสนอ ผจก. แล้ว รอลงนาม' : 'รอเสนอ ผจก.'; }
     return '<span class="ur-chip sm ' + k + '">' + esc(t) + '</span>';
   }
   function thumbsHtml(imgs, label) {
@@ -1787,7 +1893,9 @@
     }
 
     // ── 1) เรื่องที่รอมอบหมาย ──
-    h += '<section class="ur-section"><h2 class="ur-h2">' + ic('clipboard', 21) + ' เรื่องที่รอมอบหมาย <span class="ur-count">' + pending.length + '</span></h2>';
+    const toPrint = pending.filter(r => !imgList(r.mgrDocImages).length).map(r => r.id);
+    h += '<section class="ur-section"><h2 class="ur-h2" style="flex-wrap:wrap">' + ic('clipboard', 21) + ' เรื่องรอเสนอ ผจก. / รอมอบหมาย <span class="ur-count">' + pending.length + '</span>' +
+      (toPrint.length > 1 ? '<button class="ur-btn ghost xs" style="margin-left:auto" onclick=\'printMgrForms(' + esc(JSON.stringify(toPrint)) + ')\'>' + ic('print', 14) + ' พิมพ์ใบเสนอทั้งหมด (' + toPrint.length + ')</button>' : '') + '</h2>';
     h += pending.length === 0
       ? '<div class="ur-empty">' + ic('shieldok', 30) + '<div>ไม่มีเรื่องที่รอมอบหมาย</div></div>'
       : pending.map(pendingCard).join('');
@@ -1832,13 +1940,7 @@
         (edits ? '<div class="ur-grid2" style="margin-top:10px">' + edits + '</div>' : '') +
       '</div>' +
       (imgs.length ? '<div class="ur-attach"><div class="ur-attach-t">' + ic('camera', 15) + ' รูปภาพประกอบ <span class="ur-mono">(' + imgs.length + ')</span></div>' + thumbsHtml(imgs, 'รูปประกอบ') + '</div>' : '') +
-      '<div class="ur-assign">' +
-        '<select id="unit-' + did + '" class="ur-inp" aria-label="หน่วยงานที่รับผิดชอบ">' + unitOptionsHtml(r.respUnitId ? r.respUnitId : '', false) + '</select>' +
-        '<div class="ur-assign-btns">' +
-          '<button id="assignBtn-' + did + '" class="ur-btn" style="--tc:#059669;--tg:rgba(5,150,105,.35)" onclick="assignWork(' + ja(r.id) + ')">' + ic('send', 16) + ' มอบหมาย</button>' +
-          '<button class="ur-btn danger" onclick="showRejectModal(' + ja(r.id) + ')">' + ic('x', 16) + ' ไม่รับ</button>' +
-          '<button class="ur-icon-btn danger" style="width:42px;height:42px" title="ลบเรื่องนี้" onclick="showDeleteModal(' + ja(r.id) + ')">' + ic('trash', 17) + '</button>' +
-        '</div></div>' +
+      mgrBoxHtml(r) +
       '<div class="ur-hint">' + ic('info', 13) + ' เมื่อมอบหมาย หัวหน้าหน่วยงานจะได้รับข้อความ LINE ให้ตอบรับ <span class="nw">“ดำเนินการได้ทันที”</span> หรือ <span class="nw">“ขอหารือผู้บริหารก่อน”</span></div>' +
     '</article>';
   }
@@ -1853,6 +1955,7 @@
       '</div>' +
       subjectHtml(r, 'ur-subject') +
       '<div class="ur-desc">' + esc(r.description || '-') + '</div>' +
+      mgrDocHtml(r) +
       repairRespHtml(r) +
       resolveGroupsHtml(r) +
       (r.resolveNote ? '<div class="ur-msg i" style="display:block"><b>หมายเหตุจากหน่วยงาน:</b> ' + esc(r.resolveNote) + '</div>' : '') +
@@ -1969,7 +2072,7 @@
   }
 
   // ================== หัวหน้าหน่วยงาน: เลือกหน่วยงาน ==================
-  function unitWaiting(name) { return state.reports.filter(r => r.status === 'assigned' && r.assignedTo === name); }
+  function unitWaiting(unit) { return state.reports.filter(r => r.status === 'assigned' && isUnitOf(r, unit)); }
 
   function renderTracking() {
     let h = '<div class="ur-page ur-c-orange">' + topBar('สำหรับ หัวหน้าหน่วยงาน', 'เรื่องแจ้งซ่อมของหน่วยงาน — เลือกหน่วยงาน', "navigateTo('home')") +
@@ -1978,11 +2081,11 @@
     h += lineJoinHtml('หัวหน้าหน่วยงาน รับแจ้งเตือนเมื่อมีเรื่องมอบหมายให้หน่วยงาน · ผจก./รจก. เลือก “ผจก.” ท้ายรายการแผนก รับแจ้งเตือนเฉพาะตอนมอบหมายงาน และตอนปิดงาน');
     UNIT_GROUPS.forEach(g => {
       const units = g.ids.map(id => RESPONSIBLE_UNITS.find(u => u.id === id)).filter(Boolean);
-      const total = units.reduce((s, u) => s + unitWaiting(u.name).length, 0);
+      const total = units.reduce((s, u) => s + unitWaiting(u).length, 0);
       h += '<section class="ur-ugroup"><div class="ur-ugroup-h"><span>' + esc(g.name) + '</span>' +
         (total ? '<span class="ur-chip sm warn">' + total + ' เรื่องรอดำเนินการ</span>' : '<span class="ur-chip sm ok">ไม่มีเรื่องค้าง</span>') + '</div>' +
         '<div class="ur-units">' + units.map(u => {
-          const list = unitWaiting(u.name);
+          const list = unitWaiting(u);
           const n = list.length, rp = list.filter(r => !r.repairResponse).length;
           const short = g.name === 'กฟส.(XS)' || g.name === 'อื่นๆ' ? u.name : u.name.replace(' ' + g.name, '');
           return '<button class="ur-unit' + (n ? ' has' : '') + '" onclick="selectUnit(' + u.id + ')">' +
@@ -2001,8 +2104,8 @@
   function renderUnitDetail() {
     const unit = RESPONSIBLE_UNITS.find(u => u.id === state.selectedUnitId);
     if (!unit) return '<div class="ur-page">' + topBar('ไม่พบหน่วยงาน', '', "navigateTo('tracking')") + '</div>';
-    const assigned = unitWaiting(unit.name);
-    const doneAll = state.reports.filter(r => (r.status === 'resolved' || r.status === 'approved') && r.assignedTo === unit.name);
+    const assigned = unitWaiting(unit);
+    const doneAll = state.reports.filter(r => (r.status === 'resolved' || r.status === 'approved') && isUnitOf(r, unit));
     const done = filterReportsByDate(doneAll, dashboardState.unitFilterPeriod, dashboardState.unitFilterStartDate, dashboardState.unitFilterEndDate);
     const P = dashboardState.unitFilterPeriod || 'year';
     const opt = (v, l) => '<option value="' + v + '"' + (P === v ? ' selected' : '') + '>' + l + '</option>';
@@ -2029,7 +2132,7 @@
           reportHead(r) +
           '<div class="ur-rmeta"><div>วันที่พบ: ' + esc(fmtDate(r.incidentDate)) + ' · แนบรูปเมื่อ ' + esc(fmtDT(r.resolvedAt)) +
             (r.status === 'approved' ? ' · อนุมัติเมื่อ ' + esc(fmtDT(r.approvedAt)) : '') + '</div></div>' +
-          subjectHtml(r, 'ur-subject') + repairRespHtml(r) + resolveGroupsHtml(r) +
+          subjectHtml(r, 'ur-subject') + mgrDocHtml(r) + repairRespHtml(r) + resolveGroupsHtml(r) +
           (state.isAdmin ? '<div style="text-align:right;margin-top:8px"><button class="ur-btn danger xs" onclick="showDeleteModal(' + ja(r.id) + ')">' + ic('trash', 13) + ' ลบเรื่องนี้ (Admin)</button></div>' : '') +
         '</article>').join('') + '</section>';
     }
@@ -2060,6 +2163,7 @@
       subjectHtml(r, 'ur-subject') +
       '<div class="ur-desc">' + esc(r.description || '-') + '</div>' +
       (imgs.length ? '<div class="ur-attach"><div class="ur-attach-t">' + ic('camera', 15) + ' รูปภาพประกอบ <span class="ur-mono">(' + imgs.length + ')</span></div>' + thumbsHtml(imgs, 'รูปประกอบ') + '</div>' : '') +
+      mgrDocHtml(r) +
       repairRespHtml(r) +
       '<div class="ur-todo">' + ic('info', 15) + '<div><b>สิ่งที่ต้องทำ:</b> ' + esc(UNIT_TODO[t]) + '</div></div>' +
       actions +
@@ -2089,7 +2193,7 @@
     const r = state.reports.find(x => x.id === respondTarget.id);
     if (!r) { closeModal('respondModal'); return; }
     const note = (document.getElementById('respondNote') || {}).value || '';
-    const updates = { repairResponse: respondTarget.kind, repairRespondedAt: new Date().toISOString(), repairRespondNote: note.trim(), repairAckAt: null };
+    const updates = { repairResponse: respondTarget.kind, repairRespondedAt: new Date().toISOString(), repairRespondNote: note.trim(), repairAckAt: null, repairRespondUnit: actingUnitName(r) };
     modalBusy('respondModal', true);
     const ok = await updateReport(r.id, updates);
     modalBusy('respondModal', false);
@@ -2179,7 +2283,8 @@
       resolveFixImages: F.length ? F : null,
       resolveImages: L.concat(F),                  // ชุดรวม (ให้หน้าจอ/ระบบเดิมอ่านได้)
       resolveNote: ((document.getElementById('resolveNote') || {}).value || '').trim(),
-      resolvedAt: new Date().toISOString()
+      resolvedAt: new Date().toISOString(),
+      resolvedByUnit: actingUnitName(r)
     };
     modalBusy('resolveModal', true);
     const ok = await updateReport(r.id, updates);
@@ -2196,7 +2301,7 @@
     all:      { l: 'ทั้งหมด', f: r => true },
     open:     { l: 'ยังไม่ปิดงาน', f: r => r.status === 'pending' || r.status === 'assigned' || r.status === 'resolved' },
     approved: { l: 'ปิดงานแล้ว', f: r => r.status === 'approved' },
-    rejected: { l: 'ไม่รับลงทะเบียน', f: r => r.status === 'rejected' }
+    rejected: { l: 'ไม่รับ / ไม่ดำเนินการ', f: r => r.status === 'rejected' }
   };
   function dashboardFiltered() {
     const base = filterReportsByDate(state.reports, dashboardState.filterPeriod, dashboardState.filterStartDate, dashboardState.filterEndDate);
@@ -2363,7 +2468,10 @@
     if (!ctx) return;
     if (dashboardState.chartInstances[canvasId]) dashboardState.chartInstances[canvasId].destroy();
     const m = {};
-    reports.forEach(r => { const u = String(r.assignedTo || '').trim(); if (u) m[u] = (m[u] || 0) + 1; });
+    reports.forEach(r => {
+      const names = unitNamesOf(r);
+      (names.length ? names : [String(r.assignedTo || '').trim()]).forEach(u => { if (u) m[u] = (m[u] || 0) + 1; });
+    });
     const top = Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 10);
     dashboardState.chartInstances[canvasId] = new Chart(ctx, {
       type: 'bar',
@@ -2394,7 +2502,10 @@
         'หมายเหตุจากหน่วยงาน': r.repairRespondNote || '',
         'วันที่แนบรูปแก้ไข': r.resolvedAt ? new Date(r.resolvedAt).toLocaleString('th-TH') : '',
         'วันที่อนุมัติ': r.approvedAt ? new Date(r.approvedAt).toLocaleString('th-TH') : '',
-        'เหตุผลที่ไม่รับ': r.status === 'rejected' ? (r.rejectedReason || '') : ''
+        'เหตุผลที่ไม่รับ': r.status === 'rejected' ? (r.rejectedReason || '') : '',
+        'ผลพิจารณาผู้บริหาร': r.mgrDecision === 'approve' ? 'เห็นควรดำเนินการแก้ไข/ปรับปรุง' : r.mgrDecision === 'decline' ? 'ไม่เห็นควรดำเนินการแก้ไข/ปรับปรุง' : '',
+        'ข้อสั่งการ/เหตุผลผู้บริหาร': r.mgrNote || '',
+        'ใบสั่งการ (ลิงก์รูป)': imgList(r.mgrDocImages).join('\n')
       });
       return o;
     });
@@ -2426,6 +2537,7 @@
     b += box('📍 พื้นที่/สถานที่', subjectHtml(r, 'ur-subject'));
     b += box('📝 ' + esc(DESC_SPEC[t].label), '<div style="white-space:pre-wrap">' + esc(r.description || '-') + '</div>');
     if (imgs.length) b += box('📷 รูปภาพประกอบ (' + imgs.length + ' รูป)', detailImgs(imgs, 'รูปประกอบ', num));
+    if (imgList(r.mgrDocImages).length || r.mgrDecision) b += mgrDocHtml(r);
     if (r.assignedTo) {
       b += box('🏢 หน่วยงานรับผิดชอบ', '<div><strong>หน่วยงาน:</strong> ' + esc(r.assignedTo) + '</div><div><strong>มอบหมายเมื่อ:</strong> ' + esc(fmtDT(r.assignedAt)) + '</div>' +
         repairRespHtml(r));
@@ -2440,7 +2552,9 @@
     }
     if (historyList(r).length) b += historyHtml(r);
     if (r.status === 'approved') b += box('✅ อนุมัติปิดงาน', '<div><strong>อนุมัติเมื่อ:</strong> ' + esc(fmtDT(r.approvedAt)) + '</div>', 'ok');
-    if (r.status === 'rejected') b += box('❌ ไม่รับลงทะเบียน', '<div><strong>เหตุผล:</strong> ' + esc(r.rejectedReason || '-') + '</div>', 'bad');
+    if (r.status === 'rejected') b += r.mgrDecision === 'decline'
+      ? box('⛔ ไม่ดำเนินการ — ผู้บริหารไม่เห็นควร', '<div><strong>พิจารณาเมื่อ:</strong> ' + esc(fmtDT(r.mgrDecidedAt || r.rejectedAt)) + '</div>' + (r.mgrNote ? '<div><strong>เหตุผล:</strong> ' + esc(r.mgrNote) + '</div>' : ''), 'bad')
+      : box('❌ ไม่รับลงทะเบียน', '<div><strong>เหตุผล:</strong> ' + esc(r.rejectedReason || '-') + '</div>', 'bad');
     openModal({ id: 'reportDetailModal', wide: true, title: '📋 รายละเอียดเรื่องแจ้งซ่อม', sub: esc(T.th), style: typeVars(t),
       body: b,
       foot: (state.isAdmin ? '<button class="ur-btn danger" onclick="closeModal(\'reportDetailModal\');showDeleteModal(' + ja(r.id) + ')">' + ic('trash', 15) + ' ลบ</button><div style="flex:1"></div>' : '') +
@@ -3228,7 +3342,7 @@
                                  .catch(e => console.warn('แจ้ง Admin ไม่สำเร็จ', e));
 
       alert('✅ ส่งเรื่องแจ้งซ่อม/ข้อเสนอแนะ สำเร็จ\n\nเลขที่: ' + saved.reportNumber +
-            '\n\nAdmin จะมอบหมายหน่วยงานที่รับผิดชอบดำเนินการ\nขอบคุณที่ช่วยดูแลสถานที่ทำงานครับ');
+            '\n\nAdmin จะเสนอผู้บริหารพิจารณาสั่งการ แล้วส่งต่อหน่วยงานที่รับผิดชอบ\nขอบคุณที่ช่วยดูแลสถานที่ทำงานครับ');
       navigateTo('home', { force: true });
       return true;
     } catch (e) {
@@ -3250,14 +3364,211 @@
     }
   }
 
-  // ================== Admin: มอบหมายงาน ==================
+  // ================== เสนอ ผจก. พิจารณาสั่งการ (มติ กปอ. ไตรมาส 4/2569) ==================
+  //  ทุกเรื่องต้องผ่าน ผจก. ก่อน: Admin พิมพ์ใบเสนอ → ผู้บริหารติ๊ก/ลงนาม → Admin แนบรูปใบที่ลงนาม → บันทึกผล
+  //  เห็นควร = มอบหมายหน่วยงานตามที่ติ๊ก (หลายหน่วยงานได้ ใช้ใบเดียวร่วมกัน) · ไม่เห็นควร = ปิดเรื่อง (ไม่ดำเนินการ)
+  //  ผู้ลงนามอาจเป็น ผจก. รจก. หรือผู้รักษาการ จึงไม่ระบุตำแหน่งใต้ลายเซ็น
+  const MGR_DOC_MAX = 3;
+  const mgrForm = {};          // reportId → { decision, units, note } — เก็บไว้ไม่ให้หายเมื่อหน้าวาดใหม่
+  function mfState(id) { return mgrForm[id] || (mgrForm[id] = { decision: '', units: [], note: '' }); }
+  function fmtDTs(v) {
+    if (!v) return '-';
+    const d = new Date(v);
+    return isNaN(d) ? '-' : fmtDate(d) + ' เวลา ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' น.';
+  }
+  function unitShort(u, g) {
+    if (g.name === 'กฟส.(XS)') return u.name.replace('กฟส.', '');
+    if (g.name === 'อื่นๆ') return u.name;
+    return u.name.replace(' ' + g.name, '');
+  }
+
+  // ── ใบเสนอพิจารณาสั่งการ (A4) ──
+  function mgrFormHtml(r) {
+    const imgs = imgList(r.images).slice(0, 3);
+    const who = identityOf(r);
+    const row = (l, v, cls) => '<tr><th>' + esc(l) + '</th><td' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</td></tr>';
+    const box = '<span class="mf-box"></span>';
+    const ln = label => '<div class="mf-ln">' + (label ? '<span>' + label + '</span>' : '') + '<i></i></div>';
+    const groups = UNIT_GROUPS.map(g => {
+      const items = g.ids.map(id => RESPONSIBLE_UNITS.find(x => x.id === id)).filter(Boolean).map(u =>
+        '<span class="mf-u">' + box + esc(unitShort(u, g)) + (g.name === 'อื่นๆ' ? ' (ระบุ) ................................................' : '') + '</span>').join('');
+      const label = g.name === 'กฟส.(XS)' ? 'กฟส.' : g.name === 'อื่นๆ' ? '' : g.name;
+      const full = g.ids.length > 3 || g.name === 'อื่นๆ';
+      return '<div class="mf-ug' + (full ? ' full' : '') + '">' + (label ? '<div class="mf-ugn">' + esc(label) + '</div>' : '') + '<div class="mf-ugi">' + items + '</div></div>';
+    }).join('');
+    return '<section class="mf-page">' +
+      '<div class="mf-top"><span>ระบบแจ้งซ่อม · กฟจ.ลำพูน</span><span>เลขที่ <b>' + esc(r.reportNumber || '-') + '</b></span></div>' +
+      '<h1 class="mf-h1">ใบเสนอพิจารณาสั่งการ</h1>' +
+      '<div class="mf-h2">เรื่องแจ้งซ่อม / แจ้งข้อเสนอแนะเพื่อการปรับปรุง</div>' +
+      '<p class="mf-lead"><b>เรียน</b> ผจก.กฟจ.ลำพูน</p>' +
+      '<p class="mf-lead mf-ind">ระบบแจ้งซ่อมได้รับเรื่องตามรายละเอียดด้านล่าง จึงเรียนมาเพื่อโปรดพิจารณาสั่งการ</p>' +
+      '<table class="mf-info">' +
+        row('วันที่แจ้ง', esc(fmtDTs(r.createdAt))) +
+        row('วันที่พบ', esc(fmtDate(r.incidentDate))) +
+        row('ผู้แจ้ง', esc(reporterDisplay(r)) + (who && who.unit && !isAnonReport(r) ? ' (' + esc(who.unit) + ')' : '')) +
+        row('สถานที่ที่ตรวจพบ', esc(r.location || '-')) +
+        row('หน่วยงานที่ผู้แจ้งระบุ', esc(String(r.respUnitName || 'ไม่ทราบ').replace('จป.วิชาชีพ', 'Admin'))) +
+        row('รายละเอียด', esc(r.description || '-'), 'mf-desc') +
+      '</table>' +
+      (imgs.length ? '<div class="mf-photos">' + imgs.map((u, i) => '<img src="' + esc(u) + '" alt="รูปประกอบ ' + (i + 1) + '">').join('') + '</div>' : '') +
+      '<div class="mf-decide"><div class="mf-dt">การพิจารณาสั่งการ</div>' +
+        '<div class="mf-opt">' + box + '<b>เห็นควรดำเนินการแก้ไข/ปรับปรุง</b>&nbsp;โดยมอบหมายให้<span class="mf-note">(ทำเครื่องหมาย ✓ ได้มากกว่า 1 หน่วยงาน)</span></div>' +
+        '<div class="mf-units">' + groups + '</div>' +
+        ln('ข้อสั่งการเพิ่มเติม') + ln('') + ln('') +
+        '<div class="mf-opt" style="margin-top:2.5mm">' + box + '<b>ไม่เห็นควรดำเนินการแก้ไข/ปรับปรุง</b></div>' +
+        ln('เหตุผล') + ln('') +
+      '</div>' +
+      '<div class="mf-sign">' +
+        '<div class="mf-sl"><span>ลงชื่อ</span><i></i></div>' +
+        '<div class="mf-sl"><span>(</span><i></i><span>)</span></div>' +
+        '<div class="mf-sl"><span>ตำแหน่ง</span><i></i></div>' +
+        '<div class="mf-sl"><span>วันที่</span><i></i></div>' +
+      '</div>' +
+      '<div class="mf-foot"><span>เมื่อลงนามแล้ว Admin ถ่ายรูปหรือสแกนใบนี้ แนบกลับในระบบแจ้งซ่อม</span><span>พิมพ์เมื่อ ' + esc(fmtDTs(new Date())) + '</span></div>' +
+    '</section>';
+  }
+  async function printMgrForms(ids) {
+    const list = (ids || []).map(id => state.reports.find(r => r.id === id)).filter(Boolean);
+    if (!list.length) return;
+    let area = document.getElementById('printArea');
+    if (!area) { area = document.createElement('div'); area.id = 'printArea'; document.body.appendChild(area); }
+    area.innerHTML = list.map(mgrFormHtml).join('');
+    keepThai(area);
+    toast('🖨️ กำลังเตรียมใบเสนอ ' + list.length + ' ใบ…');
+    const imgs = Array.from(area.querySelectorAll('img'));
+    await Promise.race([
+      Promise.all(imgs.map(im => im.complete ? 0 : new Promise(res => { im.onload = im.onerror = res; }))),
+      new Promise(res => setTimeout(res, 8000))
+    ]);
+    try { await document.fonts.ready; } catch (e) { }
+    window.print();
+    if (state.isAdmin && isFirebaseReady) {
+      const now = new Date().toISOString();
+      list.forEach(r => database.ref(DB_PATH + '/' + r.id + '/mgrPrintedAt').set(now).catch(e => console.warn('บันทึกเวลาพิมพ์ไม่สำเร็จ', e)));
+    }
+  }
+  window.addEventListener('afterprint', () => { const a = document.getElementById('printArea'); if (a) a.innerHTML = ''; });
+
+  // ── กล่องขั้นตอนในการ์ด “รอเสนอ ผจก.” ──
+  function mgrBoxHtml(r) {
+    const did = domId(r.id), f = mfState(r.id), docs = imgList(r.mgrDocImages);
+    const step = (n, done, title, inner) => '<div class="ur-mstep' + (done ? ' done' : '') + '"><span class="ur-mstep-n">' + (done ? ic('check', 14) : n) + '</span>' +
+      '<div class="ur-mstep-b"><div class="ur-mstep-t">' + title + '</div>' + inner + '</div></div>';
+    let h = '<div class="ur-mgr" id="mgrBox-' + did + '"><div class="ur-mgr-h">' + ic('pen', 17) + ' เสนอ ผจก. พิจารณาสั่งการ</div>';
+    h += step(1, !!r.mgrPrintedAt, 'พิมพ์ใบเสนอ แล้วนำเสนอ ผจก. ลงนาม',
+      '<div class="ur-mstep-row"><button type="button" class="ur-btn ghost sm" onclick="printMgrForms([' + ja(r.id) + '])">' + ic('print', 15) + ' พิมพ์ใบเสนอ</button>' +
+      (r.mgrPrintedAt ? '<span class="ur-hint" style="margin:0">พิมพ์แล้ว ' + esc(fmtDTs(r.mgrPrintedAt)) + '</span>' : '') + '</div>');
+    h += step(2, docs.length > 0, 'แนบรูปหรือสแกนใบที่ลงนามแล้ว',
+      (docs.length ? '<div class="ur-thumbs" style="margin-bottom:8px">' + docs.map((u, i) =>
+        '<div class="ur-thumb"><img src="' + esc(u) + '" alt="ใบสั่งการ ' + (i + 1) + '" style="cursor:zoom-in" onclick="showImageModal(' + ja(u) + ')">' +
+        '<button type="button" title="เอารูปนี้ออก" onclick="mgrDocRemove(' + ja(r.id) + ',' + i + ')">' + ic('x', 14) + '</button></div>').join('') + '</div>' : '') +
+      (docs.length < MGR_DOC_MAX ? '<label class="ur-btn ghost sm" for="mgrDoc-' + did + '" style="cursor:pointer;display:inline-flex">' + ic('camera', 15) + (docs.length ? ' เพิ่มรูป' : ' ถ่ายรูป / เลือกไฟล์') + '</label>' +
+        '<input type="file" id="mgrDoc-' + did + '" class="ur-file" accept="image/*" onchange="handleMgrDoc(' + ja(r.id) + ', this)">' : '') +
+      '<div id="mgrStat-' + did + '" class="ur-hint"></div>');
+    const dec = (k, label, color) => '<label class="ur-mdec' + (f.decision === k ? ' on' : '') + '" style="--tc:' + color + '">' +
+      '<input type="radio" name="mdec-' + did + '"' + (f.decision === k ? ' checked' : '') + ' onchange="mgrSet(' + ja(r.id) + ',\'' + k + '\')"> ' + label + '</label>';
+    let inner = '<div class="ur-mdecs">' + dec('approve', 'เห็นควรดำเนินการแก้ไข/ปรับปรุง', '#059669') + dec('decline', 'ไม่เห็นควรดำเนินการแก้ไข/ปรับปรุง', '#DC2626') + '</div>';
+    if (f.decision === 'approve') {
+      inner += '<div class="ur-lbl sm" style="margin-top:12px">มอบหมายให้ <span class="nw">(ติ๊กตามใบสั่งการ ได้มากกว่า 1 หน่วยงาน)</span></div>' +
+        '<div class="ur-munits">' + UNIT_GROUPS.map(g => '<div class="ur-mug"><div class="ur-mug-n">' + esc(g.name) + '</div><div class="ur-mug-i">' +
+          g.ids.map(id => {
+            const u = RESPONSIBLE_UNITS.find(x => x.id === id), on = f.units.indexOf(id) >= 0;
+            return u ? '<label class="ur-mu' + (on ? ' on' : '') + '"><input type="checkbox"' + (on ? ' checked' : '') + ' onchange="mgrUnit(' + ja(r.id) + ',' + id + ',this.checked)"> ' + esc(unitShort(u, g)) + '</label>' : '';
+          }).join('') + '</div></div>').join('') + '</div>';
+    }
+    if (f.decision) {
+      inner += '<label class="ur-lbl sm" for="mgrNote-' + did + '" style="margin-top:12px;display:block">' + (f.decision === 'approve' ? 'ข้อสั่งการเพิ่มเติม' : 'เหตุผล') +
+        ' <small>(พิมพ์ตามที่ผู้บริหารเขียนในใบ ถ้ามี)</small></label>' +
+        '<textarea id="mgrNote-' + did + '" class="ur-inp" rows="2" maxlength="500" oninput="mfState(' + ja(r.id) + ').note=this.value">' + esc(f.note) + '</textarea>';
+    }
+    h += step(3, false, 'บันทึกผลตามที่ผู้บริหารสั่งการ', inner);
+    const missing = !docs.length ? 'แนบรูปใบที่ลงนามก่อน (ขั้นที่ 2)' : !f.decision ? 'เลือกผลการพิจารณาตามใบสั่งการ' : f.decision === 'approve' && !f.units.length ? 'ติ๊กหน่วยงานที่ได้รับมอบหมาย อย่างน้อย 1 หน่วยงาน' : '';
+    const main = f.decision === 'decline'
+      ? '<button class="ur-btn danger" style="flex:1"' + (missing ? ' disabled' : '') + ' onclick="declineByMgr(' + ja(r.id) + ')">' + ic('x', 16) + ' <span class="nw">ปิดเรื่อง —</span> <span class="nw">ไม่ดำเนินการ</span></button>'
+      : '<button id="assignBtn-' + did + '" class="ur-btn" style="--tc:#059669;--tg:rgba(5,150,105,.35);flex:1"' + (missing ? ' disabled' : '') + ' onclick="assignWork(' + ja(r.id) + ')">' + ic('send', 16) + ' <span class="nw">ส่งมอบหมาย</span>' + (f.units.length ? ' <span class="nw">(' + f.units.length + ' หน่วยงาน)</span>' : '') + '</button>';
+    h += '<div class="ur-assign-btns" style="margin-top:6px">' + main +
+      '<button class="ur-btn neutral" title="เรื่องซ้ำ/ไม่ใช่เรื่องแจ้งซ่อม — ไม่ต้องเสนอ ผจก." onclick="showRejectModal(' + ja(r.id) + ')">' + ic('x', 16) + ' ไม่รับ</button>' +
+      '<button class="ur-icon-btn danger" style="width:42px;height:42px" title="ลบเรื่องนี้" onclick="showDeleteModal(' + ja(r.id) + ')">' + ic('trash', 17) + '</button></div>' +
+      (missing ? '<div class="ur-hint">' + ic('info', 13) + ' ' + esc(missing) + '</div>' : '');
+    return h + '</div>';
+  }
+  function mgrRedraw(id) {
+    const r = state.reports.find(x => x.id === id);
+    const box = document.getElementById('mgrBox-' + domId(id));
+    if (!r || !box) return;
+    const tmp = document.createElement('div');
+    tmp.innerHTML = mgrBoxHtml(r);
+    keepThai(tmp);
+    box.replaceWith(tmp.firstElementChild);
+  }
+  function mgrSet(id, decision) { mfState(id).decision = decision; mgrRedraw(id); }
+  function mgrUnit(id, unitId, on) {
+    const f = mfState(id);
+    f.units = f.units.filter(x => x !== unitId);
+    if (on) f.units.push(unitId);
+    mgrRedraw(id);
+  }
+  async function handleMgrDoc(reportId, input) {
+    const file = (input.files || [])[0];
+    input.value = '';
+    if (!file) return;
+    const stat = () => document.getElementById('mgrStat-' + domId(reportId));
+    const say = t => { const el = stat(); if (el) el.textContent = t; };
+    say('📤 กำลังอัปโหลดใบสั่งการ…');
+    try {
+      const url = await uploadImageWithFallback(await compressImage(file, 1800, 0.85));
+      if (!url || !safeUrl(url)) throw new Error('อัปโหลดไม่สำเร็จ' + (lastUploadInfo.errors.length ? ' (' + lastUploadInfo.errors.join(' / ') + ')' : ''));
+      const r = state.reports.find(x => x.id === reportId);
+      const cur = imgList(r && r.mgrDocImages);
+      if (await updateReport(reportId, { mgrDocImages: cur.concat([url]).slice(0, MGR_DOC_MAX), mgrDocAt: new Date().toISOString() })) {
+        toast('✅ แนบใบสั่งการแล้ว');
+        mgrRedraw(reportId);
+      }
+    } catch (e) { say('⚠️ ' + ((e && e.message) || 'เกิดข้อผิดพลาด')); }
+  }
+  async function mgrDocRemove(reportId, i) {
+    const r = state.reports.find(x => x.id === reportId);
+    if (!r || !confirm('เอารูปใบสั่งการรูปนี้ออก?')) return;
+    const cur = imgList(r.mgrDocImages).filter((u, k) => k !== i);
+    if (await updateReport(reportId, { mgrDocImages: cur.length ? cur : null })) mgrRedraw(reportId);
+  }
+  async function declineByMgr(reportId) {
+    const r = state.reports.find(x => x.id === reportId);
+    if (!r) return;
+    const f = mfState(reportId), note = String(f.note || '').trim();
+    if (!imgList(r.mgrDocImages).length) { alert('❌ กรุณาแนบรูปใบที่ผู้บริหารลงนามก่อน'); return; }
+    if (!confirm('ยืนยันปิดเรื่องเลขที่ ' + r.reportNumber + '?\n\nผลการพิจารณา: ไม่เห็นควรดำเนินการแก้ไข/ปรับปรุง' + (note ? '\nเหตุผล: ' + note : '') + '\n\nเรื่องนี้จะไม่ถูกส่งต่อหน่วยงาน')) return;
+    const now = new Date().toISOString();
+    const ok = await updateReport(reportId, {
+      status: 'rejected', mgrDecision: 'decline', mgrNote: note, mgrDecidedAt: now,
+      rejectedReason: 'ผู้บริหารไม่เห็นควรดำเนินการแก้ไข/ปรับปรุง' + (note ? ' — ' + note : ''), rejectedAt: now
+    });
+    if (!ok) return;
+    delete mgrForm[reportId];
+    toast('ปิดเรื่อง ' + r.reportNumber + ' แล้ว — ผู้บริหารไม่เห็นควรดำเนินการ', 'w');
+  }
+
+  // ── แสดงใบสั่งการผู้บริหาร (หน่วยงาน / Admin / รายละเอียด) ──
+  function mgrDocHtml(r) {
+    const docs = imgList(r.mgrDocImages);
+    if (!docs.length && !r.mgrDecision) return '';
+    const dec = r.mgrDecision === 'decline' ? '<span class="ur-chip sm bad">ไม่เห็นควรดำเนินการ</span>'
+      : r.mgrDecision === 'approve' ? '<span class="ur-chip sm ok">เห็นควรดำเนินการแก้ไข/ปรับปรุง</span>' : '';
+    const names = unitNamesOf(r);
+    return '<div class="ur-mgrdoc"><div class="ur-mgrdoc-t">' + ic('file', 16) + ' ใบสั่งการผู้บริหาร ' + dec + '</div>' +
+      (r.mgrDecision === 'approve' && names.length > 1 ? '<div class="ur-mgrdoc-note"><b>มอบหมายร่วมกัน:</b> ' + esc(names.join(', ')) + '</div>' : '') +
+      (r.mgrNote ? '<div class="ur-mgrdoc-note"><b>' + (r.mgrDecision === 'decline' ? 'เหตุผล' : 'ข้อสั่งการ') + ':</b> ' + esc(r.mgrNote) + '</div>' : '') +
+      (docs.length ? '<div class="ur-mgrdoc-imgs">' + docs.map((u, i) =>
+        '<button type="button" class="ur-mgrdoc-img" onclick="showImageModal(' + ja(u) + ')" title="แตะเพื่อดูขนาดเต็ม">' +
+          '<img src="' + esc(u) + '" alt="ใบสั่งการผู้บริหาร ' + (i + 1) + '" loading="lazy"><span>' + ic('search', 13) + ' แตะเพื่อดูขนาดเต็ม</span></button>').join('') + '</div>' : '') +
+    '</div>';
+  }
+
+  // ================== Admin: มอบหมายงาน (ตามใบสั่งการผู้บริหาร) ==================
   async function assignWork(reportId) {
     const report = state.reports.find(r => r.id === reportId);
     if (!report) return;
     const t = typeOf(report), did = domId(reportId);
-    const sel = document.getElementById('unit-' + did);
-    const unitId = sel ? parseInt(sel.value, 10) : NaN;
-    const unit = RESPONSIBLE_UNITS.find(u => u.id === unitId);
     const v = id => { const el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; };
     const focus = id => { const el = document.getElementById(id); if (el) { el.classList.add('bad'); el.focus(); } };
 
@@ -3269,19 +3580,36 @@
       if (!x) { alert('❌ กรุณากรอก' + f.label); focus('ed-' + f.id + '-' + did); return; }
       updates[f.id] = x;
     }
-    if (!unit) { alert('❌ กรุณาเลือกหน่วยงานที่รับผิดชอบ'); if (sel) sel.focus(); return; }
+    if (!imgList(report.mgrDocImages).length) { alert('❌ กรุณาแนบรูปหรือสแกนใบที่ผู้บริหารลงนามก่อน (ขั้นที่ 2)'); return; }
+    const f = mfState(reportId);
+    if (f.decision !== 'approve') { alert('❌ กรุณาเลือก “เห็นควรดำเนินการแก้ไข/ปรับปรุง” ตามใบสั่งการ'); return; }
+    const units = f.units.map(id => RESPONSIBLE_UNITS.find(u => u.id === id)).filter(Boolean);
+    if (!units.length) { alert('❌ กรุณาติ๊กหน่วยงานตามที่ผู้บริหารมอบหมาย อย่างน้อย 1 หน่วยงาน'); return; }
+    const names = units.map(u => u.name), ids = units.map(u => u.id);
+    if (!confirm('ยืนยันมอบหมายเรื่องเลขที่ ' + report.reportNumber + ' ตามที่ผู้บริหารสั่งการ\n\nให้:\n• ' + names.join('\n• '))) return;
 
     const btn = document.getElementById('assignBtn-' + did);
     if (btn) { btn.disabled = true; btn.textContent = 'กำลังบันทึก…'; }
-    Object.assign(updates, { status: 'assigned', assignedTo: unit.name, assignedUnitId: unit.id, assignedAt: new Date().toISOString() });
+    const now = new Date().toISOString();
+    Object.assign(updates, {
+      status: 'assigned', assignedUnitIds: ids, assignedUnitId: ids[0], assignedTo: names.join(', '), assignedAt: now,
+      mgrDecision: 'approve', mgrNote: String(f.note || '').trim(), mgrDecidedAt: now
+    });
     const ok = await updateReport(reportId, updates);
-    if (!ok) { if (btn) { btn.disabled = false; btn.textContent = 'มอบหมาย'; } return; }
+    if (!ok) { if (btn) { btn.disabled = false; btn.textContent = 'ส่งมอบหมาย'; } return; }
+    delete mgrForm[reportId];
 
-    let lineSuccess = false;
-    try { lineSuccess = await sendNewReportNotification(Object.assign({}, report, updates), unit.id); } catch (e) { console.warn(e); }
+    const full = Object.assign({}, report, updates), sent = [], unsent = [];
+    for (const u of units) {
+      let okLine = false;
+      try { okLine = await sendNewReportNotification(full, u.id); } catch (e) { console.warn(e); }
+      (okLine ? sent : unsent).push(u.name);
+    }
+    notifyManagers(full, ids, 'assigned');
     alert('✅ มอบหมายงานสำเร็จ!\n\nเลขที่: ' + report.reportNumber +
-          '\n' + subjectRows(Object.assign({}, report, updates)).map(p => p[0] + ': ' + (p[1] || '-')).join('\n') +
-          '\nมอบหมายให้: ' + unit.name + '\n\n' + (lineSuccess ? '✅ ส่ง LINE แจ้งเตือนสำเร็จ' : '⚠️ ไม่พบ LINE User ลงทะเบียนหน่วยงานนี้'));
+          '\nมอบหมายให้:\n• ' + names.join('\n• ') + '\n\n' +
+          (sent.length ? '✅ ส่ง LINE แล้ว: ' + sent.join(', ') : '') +
+          (unsent.length ? (sent.length ? '\n' : '') + '⚠️ ยังไม่มีผู้ลงทะเบียน LINE: ' + unsent.join(', ') : ''));
   }
 
   // ปุ่ม Esc ปิดหน้าต่างย่อย — ลงทะเบียนครั้งเดียว (เดิมเพิ่มซ้ำทุกครั้งที่วาดหน้า)
@@ -3440,7 +3768,7 @@
     const updates = {
       status: 'assigned',
       resolveImages: null, resolveLetterImages: null, resolveFixImages: null,   // ล้างรูปชุดเดิม
-      resolveNote: '',
+      resolveNote: '', resolvedByUnit: null,
       returnReason: reason,
       revisionCount: (parseInt(r.revisionCount, 10) || 0) + 1,
       rejectHistory: historyList(r).concat([{ reason: reason, timestamp: new Date().toISOString() }])
@@ -3450,9 +3778,10 @@
     modalBusy('returnModal', false);
     if (!ok) return;
     closeReturnModal();
-    const unit = RESPONSIBLE_UNITS.find(u => u.name === r.assignedTo);
     let sent = false;
-    if (unit) { try { sent = await sendReturnedNotification(Object.assign({}, r, updates), unit.id, reason); } catch (e) { console.warn(e); } }
+    for (const uid of unitIdsOf(r)) {
+      try { if (await sendReturnedNotification(Object.assign({}, r, updates), uid, reason)) sent = true; } catch (e) { console.warn(e); }
+    }
     alert('✅ ตีกลับเรื่องเรียบร้อย\n\nเลขที่: ' + r.reportNumber + '\nส่งกลับ: ' + (r.assignedTo || '-') + '\nเหตุผล: ' + reason + '\n\n' +
           (sent ? '✅ ส่ง LINE แจ้งเตือนแล้ว' : '⚠️ ไม่พบ LINE User ของหน่วยงานนี้'));
   }
@@ -3463,9 +3792,12 @@
     if (!confirm('ยืนยันอนุมัติปิดงานเรื่องเลขที่ ' + r.reportNumber + '?')) return;
     const updates = { status: 'approved', approvedAt: new Date().toISOString() };
     if (!(await updateReport(reportId, updates))) return;
-    const unit = RESPONSIBLE_UNITS.find(u => u.name === r.assignedTo);
     let sent = false;
-    if (unit) { try { sent = await sendApprovedNotification(Object.assign({}, r, updates), unit.id); } catch (e) { console.warn(e); } }
+    const ids = unitIdsOf(r), full = Object.assign({}, r, updates);
+    for (const uid of ids) {
+      try { if (await sendApprovedNotification(full, uid)) sent = true; } catch (e) { console.warn(e); }
+    }
+    notifyManagers(full, ids, 'closed');
     alert('✅ อนุมัติปิดงานเรียบร้อย!\n\nเลขที่: ' + r.reportNumber + '\nหน่วยงาน: ' + (r.assignedTo || '-') + '\n\n' +
           (sent ? '✅ ส่ง LINE แจ้งเตือนแล้ว' : '⚠️ ไม่พบ LINE User ของหน่วยงานนี้'));
   }
