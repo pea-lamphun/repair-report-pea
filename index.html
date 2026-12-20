@@ -677,10 +677,7 @@
     {id:21,name:'กฟส.นครเจดีย์'},
     {id:22,name:'กฟส.เวียงหนองล่อง'},
     {id:23,name:'กฟส.ทุ่งหัวช้าง'},
-    {id:24,name:'กฟส.แม่ตืน'},
-    
-    // อื่นๆ
-    {id:25,name:'อื่นๆ'}
+    {id:24,name:'กฟส.แม่ตืน'}
   ];
   
 
@@ -778,8 +775,7 @@
     { name: 'กฟส.บ้านโฮ่ง', ids: [11, 12, 13] },
     { name: 'กฟส.ลี้', ids: [14, 15, 16] },
     { name: 'กฟส.บ้านธิ', ids: [17, 18, 19] },
-    { name: 'กฟส.(XS)', ids: [20, 21, 22, 23, 24] },
-    { name: 'อื่นๆ', ids: [25] }
+    { name: 'กฟส.(XS)', ids: [20, 21, 22, 23, 24] }
   ];
   function unitOptionsHtml(sel, withUnknown) {
     const s = String(sel == null ? '' : sel);
@@ -2094,7 +2090,7 @@
         '<div class="ur-units">' + units.map(u => {
           const list = unitWaiting(u);
           const n = list.length, rp = list.filter(r => !r.repairResponse).length;
-          const short = g.name === 'กฟส.(XS)' || g.name === 'อื่นๆ' ? u.name : u.name.replace(' ' + g.name, '');
+          const short = g.name === 'กฟส.(XS)' ? u.name : u.name.replace(' ' + g.name, '');
           return '<button class="ur-unit' + (n ? ' has' : '') + '" onclick="selectUnit(' + u.id + ')">' +
             (n ? '<span class="ur-badge">' + n + '</span>' : '') +
             '<div class="ur-unit-n">' + esc(short) + '</div>' +
@@ -3385,7 +3381,6 @@
   }
   function unitShort(u, g) {
     if (g.name === 'กฟส.(XS)') return u.name.replace('กฟส.', '');
-    if (g.name === 'อื่นๆ') return u.name;
     return u.name.replace(' ' + g.name, '');
   }
 
@@ -3398,9 +3393,9 @@
     const ln = label => '<div class="mf-ln">' + (label ? '<span>' + label + '</span>' : '') + '<i></i></div>';
     const groups = UNIT_GROUPS.map(g => {
       const items = g.ids.map(id => RESPONSIBLE_UNITS.find(x => x.id === id)).filter(Boolean).map(u =>
-        '<span class="mf-u">' + box + esc(unitShort(u, g)) + (g.name === 'อื่นๆ' ? ' (ระบุ) ................................................' : '') + '</span>').join('');
-      const label = g.name === 'กฟส.(XS)' ? 'กฟส.' : g.name === 'อื่นๆ' ? '' : g.name;
-      const full = g.ids.length > 3 || g.name === 'อื่นๆ';
+        '<span class="mf-u">' + box + esc(unitShort(u, g)) + '</span>').join('');
+      const label = g.name === 'กฟส.(XS)' ? 'กฟส.' : g.name;
+      const full = g.ids.length > 3;
       return '<div class="mf-ug' + (full ? ' full' : '') + '">' + (label ? '<div class="mf-ugn">' + esc(label) + '</div>' : '') + '<div class="mf-ugi">' + items + '</div></div>';
     }).join('');
     return '<section class="mf-page">' +

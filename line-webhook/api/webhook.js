@@ -34,8 +34,7 @@ const UNITS = {
   11: 'ผปร. กฟส.บ้านโฮ่ง', 12: 'ผบค. กฟส.บ้านโฮ่ง', 13: 'ผบง. กฟส.บ้านโฮ่ง',
   14: 'ผปร. กฟส.ลี้', 15: 'ผบค. กฟส.ลี้', 16: 'ผบง. กฟส.ลี้',
   17: 'ผปร. กฟส.บ้านธิ', 18: 'ผบค. กฟส.บ้านธิ', 19: 'ผบง. กฟส.บ้านธิ',
-  20: 'กฟส.แม่ทา', 21: 'กฟส.นครเจดีย์', 22: 'กฟส.เวียงหนองล่อง', 23: 'กฟส.ทุ่งหัวช้าง', 24: 'กฟส.แม่ตืน',
-  25: 'อื่นๆ'
+  20: 'กฟส.แม่ทา', 21: 'กฟส.นครเจดีย์', 22: 'กฟส.เวียงหนองล่อง', 23: 'กฟส.ทุ่งหัวช้าง', 24: 'กฟส.แม่ตืน'
 };
 // mgr: true → มีตัวเลือก “ผจก.” / “ผจก./รจก.” (เก็บที่ managerOf) — แจ้งเพื่อทราบเฉพาะตอนมอบหมายงานให้แผนกในสังกัด และตอนปิดงาน
 // mgrTitle: ชื่อตำแหน่งที่แสดง (กฟจ.ลำพูน = ผจก./รจก. · กฟส.S = ผจก.)
@@ -45,8 +44,7 @@ const GROUPS = [
   { name: 'กฟส.บ้านโฮ่ง', ids: [11, 12, 13], mgr: true },
   { name: 'กฟส.ลี้', ids: [14, 15, 16], mgr: true },
   { name: 'กฟส.บ้านธิ', ids: [17, 18, 19], mgr: true },
-  { name: 'กฟส.ขนาดเล็ก (XS)', ids: [20, 21, 22, 23, 24] },
-  { name: 'อื่นๆ', ids: [25] }
+  { name: 'กฟส.ขนาดเล็ก (XS)', ids: [20, 21, 22, 23, 24] }
 ];
 const mgrTitle = office => ((GROUPS.find(g => g.name === office) || {}).mgrTitle || 'ผจก.');
 // การไฟฟ้าที่มี ผจก./รจก. (กฟจ.ลำพูน + กฟส.S) — ไม่ใช่ก็คืนค่าว่าง
@@ -262,7 +260,7 @@ module.exports = async function handler(req, res) {
     const configured = { token: !!process.env.LINE_CHANNEL_ACCESS_TOKEN, secret: !!process.env.LINE_CHANNEL_SECRET, db: !!process.env.FIREBASE_DB_SECRET };
     let bot = null;
     if (configured.token) { try { const b = await line('/v2/bot/info', undefined, 'GET'); bot = { basicId: b.basicId, displayName: b.displayName, pictureUrl: b.pictureUrl }; } catch (e) { bot = { error: 'token ใช้ไม่ได้' }; } }
-    return send(res, 200, { ok: true, service: 'repair-report-webhook', version: '1.6.0', configured, bot });
+    return send(res, 200, { ok: true, service: 'repair-report-webhook', version: '1.7.0', configured, bot });
   }
   if (req.method !== 'POST') return send(res, 405, { success: false });
 
