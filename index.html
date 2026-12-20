@@ -527,8 +527,9 @@
     .mf-info th,.mf-info td{border:1px solid #888;padding:.8mm 2mm;vertical-align:top;text-align:left}
     .mf-info th{width:41mm;background:#F3F4F6;font-weight:700;white-space:nowrap}
     .mf-desc{white-space:pre-wrap}
-    .mf-photos{display:flex;gap:3mm;margin-top:1.8mm}
-    .mf-photos img{flex:none;width:58mm;height:30mm;object-fit:contain;background:#F3F4F6;border:1px solid #ccc}
+    .mf-photos{display:flex;gap:2.5mm;padding:.6mm 0}
+    .mf-photos img{flex:none;width:44mm;height:33mm;object-fit:contain;background:#F3F4F6;border:1px solid #bbb}
+    .mf-nophoto{color:#555}
     .mf-decide{margin-top:2.5mm;border:1.5px solid #111;padding:1.8mm 3.5mm 2mm}
     .mf-dt{font-weight:700;font-size:16px;text-align:center;margin-bottom:1mm}
     .mf-opt{display:flex;align-items:center;flex-wrap:wrap;margin-top:1mm}
@@ -3411,8 +3412,10 @@
         row('สถานที่ที่ตรวจพบ', esc(r.location || '-')) +
         row('หน่วยงานที่ผู้แจ้งระบุ', esc(respUnitText(r) || 'ไม่ทราบ')) +
         row('รายละเอียด', esc(r.description || '-'), 'mf-desc') +
+        row('รูปภาพประกอบ' + (imgs.length ? ' (' + imgs.length + ' รูป)' : ''), imgs.length
+          ? '<div class="mf-photos">' + imgs.map((u, i) => '<img src="' + esc(u) + '" alt="รูปประกอบ ' + (i + 1) + '">').join('') + '</div>'
+          : '<span class="mf-nophoto">ไม่มีรูปภาพแนบ</span>') +
       '</table>' +
-      (imgs.length ? '<div class="mf-photos">' + imgs.map((u, i) => '<img src="' + esc(u) + '" alt="รูปประกอบ ' + (i + 1) + '">').join('') + '</div>' : '') +
       '<div class="mf-decide"><div class="mf-dt">การพิจารณาสั่งการ</div>' +
         '<div class="mf-opt">' + box + '<b>เห็นควรดำเนินการแก้ไข/ปรับปรุง</b>&nbsp;โดยมอบหมายให้<span class="mf-note">(ทำเครื่องหมาย ✓ ได้มากกว่า 1 หน่วยงาน)</span></div>' +
         '<div class="mf-units">' + groups + '</div>' +
