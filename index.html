@@ -3446,11 +3446,29 @@
       new Promise(res => setTimeout(res, 8000))
     ]);
     try { await document.fonts.ready; } catch (e) { }
+    fitMgrPhotos(area);
     window.print();
     if (state.isAdmin && isFirebaseReady) {
       const now = new Date().toISOString();
       list.forEach(r => database.ref(DB_PATH + '/' + r.id + '/mgrPrintedAt').set(now).catch(e => console.warn('บันทึกเวลาพิมพ์ไม่สำเร็จ', e)));
     }
+  }
+  // ขนาดรูปในใบเสนอ: รูปน้อย = รูปใหญ่ · วัดความสูงจริงแล้วย่อทีละนิดจนพอ A4 หน้าเดียว
+  function fitMgrPhotos(area) {
+    const PX = 96 / 25.4, LIMIT = (297 - 22 - 3) * PX;          // A4 − ขอบกระดาษบน/ล่าง − กันเหลื่อม
+    const prev = area.getAttribute('style');
+    area.style.cssText = 'display:block;position:absolute;left:-10000px;top:0;visibility:hidden';
+    area.querySelectorAll('.mf-page').forEach(pg => {
+      const imgs = Array.from(pg.querySelectorAll('.mf-photos img'));
+      if (!imgs.length) return;
+      const n = imgs.length, maxW = n === 1 ? 136 : n === 2 ? 66.5 : 44;
+      const minH = n === 1 ? 40 : n === 2 ? 32 : 26;
+      let h = n === 1 ? 95 : n === 2 ? 50 : 33;
+      const set = () => imgs.forEach(im => { im.style.height = h + 'mm'; im.style.width = Math.min(maxW, h * 4 / 3) + 'mm'; });
+      set();
+      while (pg.getBoundingClientRect().height > LIMIT && h > minH) { h -= 2; set(); }
+    });
+    if (prev == null) area.removeAttribute('style'); else area.setAttribute('style', prev);
   }
   window.addEventListener('afterprint', () => { const a = document.getElementById('printArea'); if (a) a.innerHTML = ''; });
 
