@@ -2507,9 +2507,9 @@
         'วันที่อนุมัติ': r.approvedAt ? new Date(r.approvedAt).toLocaleString('th-TH') : '',
         'เหตุผลที่ไม่รับ': r.status === 'rejected' ? (r.rejectedReason || '') : '',
         'ผลพิจารณาผู้บริหาร': r.mgrDecision === 'approve' ? 'เห็นควรดำเนินการแก้ไข/ปรับปรุง' : r.mgrDecision === 'decline' ? 'ไม่เห็นควรดำเนินการแก้ไข/ปรับปรุง' : '',
-        'ข้อสั่งการ/เหตุผลผู้บริหาร': r.mgrNote || '',
-        'ใบสั่งการ (ลิงก์รูป)': imgList(r.mgrDocImages).join('\n')
+        'ข้อสั่งการ/เหตุผลผู้บริหาร': r.mgrNote || ''
       });
+      if (state.isAdmin) o['ใบสั่งการ (ลิงก์รูป)'] = imgList(r.mgrDocImages).join('\n');   // ใบสั่งการมีชื่อผู้แจ้ง — เฉพาะ Admin
       return o;
     });
     const wb = XLSX.utils.book_new();
