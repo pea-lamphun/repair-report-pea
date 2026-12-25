@@ -684,7 +684,7 @@
   // ================== ระบบแจ้งซ่อม — แยกออกมาจากระบบ Unsafe Report ==================
   //  ใช้ Firebase ชุดเดียวกับ Unsafe Report (ทะเบียนรายชื่อ · LINE Users · รายชื่อ Admin · รหัสหัวหน้าหน่วยงาน ใช้ร่วมกัน)
   //  แต่เก็บเรื่องแจ้งซ่อมแยกไว้ที่ repairs/ — ไม่ปนกับรายงานความปลอดภัยใน reports/
-  const APP_VERSION = '1.1.1';
+  const APP_VERSION = '1.2.0';
   const DB_PATH = 'repairs';          // ที่เก็บเรื่องแจ้งซ่อมของระบบนี้
   const NUM_PREFIX = 'RP';            // เลขที่เรื่อง: RP + ปี(พ.ศ. 2 หลัก)เดือนวัน + ลำดับ 3 หลัก เช่น RP691204001
   const MEETING_DAYS = 30;            // ค้างเกินกี่วัน จึงเข้าวาระประชุมผู้บริหารประจำเดือน
@@ -943,10 +943,21 @@
       emp.peopleStatus = isDenied(e) ? 'denied' : 'error';
       safeRender();
     });
+    const rr = database.ref(REPORTERS_PATH);
+    rr.on('value', s => {
+      state.reporters = s.val() || {}; state.reportersStatus = 'ok';
+      safeRender();
+      migrateReporters();
+    }, e => {
+      // Rules ยังไม่เปิด repairReporters → ใช้ชื่อผู้แจ้งที่ยังอยู่ในใบงาน (แบบเดิม) ไปก่อน
+      console.warn('⚠️ อ่านข้อมูลผู้แจ้งไม่ได้:', e && e.message);
+      state.reporters = {}; state.reportersStatus = isDenied(e) ? 'denied' : 'error';
+      safeRender();
+    });
     const lr = database.ref(LINE_USERS_PATH);
     lr.on('value', s => { state.lineUsers = s.val() || {}; state.lineUsersErr = ''; refreshLineModal(); },
                    e => { state.lineUsersErr = isDenied(e) ? 'denied' : ((e && e.message) || 'error'); console.warn('⚠️ อ่าน LINE Users ไม่ได้:', e && e.message); });
-    adminRefs = [pr, lr];
+    adminRefs = [pr, rr, lr];
     if (emp.lookupStatus !== 'ok') loadEmpLookup(true);
     pwCheck();
   }
@@ -954,8 +965,34 @@
     if (adminRefs) adminRefs.forEach(r => r.off());
     adminRefs = null;
     emp.people = {}; emp.peopleStatus = 'idle'; emp._ix = null;
+    state.reporters = {}; state.reportersStatus = 'idle';
     state.lineUsers = {}; state.lineUsersErr = '';
     Object.assign(pw, { status: 'idle', keys: null, keysErr: '', exposed: null, urNew: null });
+  }
+  // ย้ายชื่อผู้แจ้งของใบงานเก่าออกจาก repairs/ ไปเก็บที่ repairReporters/ (ทำครั้งเดียวในการเขียนครั้งเดียว — สำเร็จทั้งหมดหรือไม่เปลี่ยนเลย)
+  let migratingReporters = false;
+  async function migrateReporters() {
+    if (migratingReporters || !state.isAdmin || state.reportersStatus !== 'ok' || !reportsLoaded) return;
+    const legacy = state.reports.filter(hasLegacyReporter);
+    if (!legacy.length) return;
+    migratingReporters = true;
+    const u = {};
+    legacy.forEach(r => {
+      const anon = isAnonReport(r);
+      const { who } = splitReporter(r);
+      const have = state.reporters[r.id] || {};
+      Object.keys(who).forEach(f => {
+        u[DB_PATH + '/' + r.id + '/' + f] = null;
+        if (!anon && have[f] === undefined) u[REPORTERS_PATH + '/' + r.id + '/' + f] = who[f];
+      });
+      if (anon && r.anonymous !== true) u[DB_PATH + '/' + r.id + '/anonymous'] = true;
+    });
+    try {
+      await database.ref().update(u);
+      console.log('🔒 ย้ายข้อมูลผู้แจ้งไปเก็บแยกแล้ว', legacy.length, 'เรื่อง');
+    } catch (e) {
+      console.warn('⚠️ ย้ายข้อมูลผู้แจ้งไม่สำเร็จ:', e && e.message);
+    } finally { migratingReporters = false; }
   }
   function peopleIndex() {
     if (emp._ix && emp._ixSrc === emp.people) return emp._ix;
@@ -975,6 +1012,24 @@
     return ix;
   }
 
+  // ── ข้อมูลผู้แจ้ง (v1.2.0): เก็บแยกที่ repairReporters/<id> — Firebase Rules ให้อ่านได้เฉพาะ Admin
+  //  repairs/<id> (ทุกคนอ่านได้) เหลือแค่ anonymous / reporterSource ซึ่งไม่ระบุตัวบุคคล
+  //  ใบงานเก่าที่ยังมีชื่อผู้แจ้งอยู่ใน repairs/ → Admin ย้ายให้อัตโนมัติเมื่อเข้าหน้า Admin (migrateReporters)
+  const REPORTERS_PATH = 'repairReporters';
+  const REPORTER_FIELDS = ['reporterName', 'reporterKey', 'reporterEmpId', 'reporterPosition', 'reporterDept', 'reporterUnit',
+                           'reporterOfficeId', 'reporterOrg', 'reporterTitle', 'reporterFirstName', 'reporterLastName'];
+  function splitReporter(r) {
+    const pub = Object.assign({}, r), who = {};
+    REPORTER_FIELDS.forEach(f => { if (pub[f] !== undefined) { who[f] = pub[f]; delete pub[f]; } });
+    return { pub, who };
+  }
+  function hasLegacyReporter(r) { return !!r && REPORTER_FIELDS.some(f => r[f] !== undefined); }
+  // ใบงาน + ข้อมูลผู้แจ้งที่เก็บแยก (มีเฉพาะเมื่อ Admin เข้าสู่ระบบ)
+  function withReporter(r) {
+    const p = r && state.reporters && state.reporters[r.id];
+    return p ? Object.assign({}, r, p) : r;
+  }
+
   // ── ใบงานไม่ออกนาม: ติ๊กไม่ประสงค์ออกนาม (v3.0) หรือใบงานเก่าที่พิมพ์ชื่อว่า "ไม่ประสงค์ออกนาม" / ไม่ระบุ / เว้นว่าง ──
   const ANON_RE = /ไม่ประสงค์|ออกนาม|ไม่ระบุ|ไม่เปิดเผย|นิรนาม|ไม่บอก|anonymous|unknown/i;
   function isAnonName(n) {
@@ -983,6 +1038,7 @@
   }
   function isAnonReport(r) {
     if (!r) return true;
+    r = withReporter(r);
     if (r.anonymous === true || r.reporterSource === 'anonymous') return true;
     if (r.reporterSource === 'registry') return false;
     return isAnonName(r.reporterName || ((r.reporterFirstName || '') + ' ' + (r.reporterLastName || '')));
@@ -991,6 +1047,7 @@
   //  ลำดับการจับคู่: key จากทะเบียน → รหัสประจำตัว → ชื่อ-นามสกุล (กรณีใบงานเก่าหรือกรอกเอง)
   function identityOf(r) {
     if (isAnonReport(r)) return null;
+    r = withReporter(r);
     const ix = peopleIndex();
     let key = '';
     if (r.reporterKey && ix.byKey[r.reporterKey]) key = r.reporterKey;
@@ -1019,6 +1076,7 @@
   }
   // รหัสตัวตนแบบนับตามชื่อ (ใช้ก่อนจับคู่ทะเบียนได้)
   function nameIdOf(r) {
+    r = withReporter(r);
     const name = String((r && r.reporterName) || '').trim() || 'ไม่ระบุชื่อ';
     return 'name:' + (normName(name) || name);
   }
@@ -1029,6 +1087,7 @@
   }
   function reporterChip(r) {
     if (isAnonReport(r)) return '<span class="ur-chip sm mute">' + ic('eyeoff', 12) + ' ไม่ออกนาม</span>';
+    r = withReporter(r);
     if (r.reporterSource === 'manual') {
       const w = identityOf(r);
       return w && w.inRegistry ? '<span class="ur-chip sm ok">' + ic('check', 12) + ' จับคู่ทะเบียนแล้ว</span>'
@@ -1118,6 +1177,7 @@
     selectedReport: null,
     formData: {},
     units: RESPONSIBLE_UNITS,
+    reporters: {}, reportersStatus: 'idle',   // ข้อมูลผู้แจ้ง (เฉพาะ Admin)
     lineUsers: {},
     selectedUnitId: null,
     reportType: 'RP'
@@ -1338,7 +1398,7 @@
         .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
       reportsLoaded = true;
       safeRender();
-      if (state.isAdmin) setTimeout(checkRepairPopup, 400);
+      if (state.isAdmin) { setTimeout(checkRepairPopup, 400); migrateReporters(); }
     }, err => {
       console.error('❌ อ่านเรื่องแจ้งซ่อมไม่ได้:', err);
       reportsDenied = isDenied(err);
@@ -1860,6 +1920,9 @@
     // ── แจ้งเตือนสำหรับ Admin ──
     if (reportsDenied) {
       h += '<div class="ur-msg e">' + ic('warn', 17) + '<div><b>ยังอ่าน/เขียนข้อมูลแจ้งซ่อมไม่ได้</b> — ต้องเพิ่ม Firebase Rules ของ <span class="ur-mono">repairs</span> ก่อน ตามคู่มือติดตั้ง แล้วโหลดหน้าใหม่</div></div>';
+    }
+    if (state.reportersStatus === 'denied') {
+      h += '<div class="ur-msg w">' + ic('lock', 17) + '<div><b>ชื่อผู้แจ้งยังเก็บอยู่ในใบงาน</b> — ต้องเพิ่ม Firebase Rules ของ <span class="ur-mono">repairReporters</span> ก่อน ระบบจึงจะย้ายชื่อผู้แจ้งไปเก็บในที่ที่เฉพาะ Admin อ่านได้</div></div>';
     }
     if (pw.status === 'ok' && pwStep() < 4) {
       h += '<div class="ur-msg w">' + ic('lock', 17) + '<div style="flex:1"><b>รหัสหัวหน้าหน่วยงาน ยังซ่อนไม่ครบ</b> — ' + esc(PW_STEP_TEXT[pwStep()]) +
@@ -3338,7 +3401,19 @@
       while (usedNumbers.has(datePrefix + String(seq).padStart(3, '0'))) seq++;
 
       const saved = Object.assign({}, report, { reportNumber: datePrefix + String(seq).padStart(3, '0'), createdAt: now.toISOString() });
-      await database.ref(DB_PATH + '/' + report.id).set(saved);
+      // ชื่อผู้แจ้งเก็บแยกที่ repairReporters/ (อ่านได้เฉพาะ Admin) — ใบงานใน repairs/ ไม่มีชื่อผู้แจ้ง
+      const { pub, who } = splitReporter(saved);
+      const u = {};
+      u[DB_PATH + '/' + report.id] = pub;
+      if (!isAnonReport(saved) && Object.keys(who).length) u[REPORTERS_PATH + '/' + report.id] = who;
+      try {
+        await database.ref().update(u);
+      } catch (e) {
+        if (!isDenied(e)) throw e;
+        // Firebase Rules ยังไม่เปิด repairReporters → บันทึกแบบเดิมไปก่อน ไม่ให้ส่งเรื่องไม่ได้ (Admin ย้ายให้ภายหลัง)
+        console.warn('⚠️ เก็บข้อมูลผู้แจ้งแยกไม่ได้ — บันทึกแบบเดิม:', e && e.message);
+        await database.ref(DB_PATH + '/' + report.id).set(saved);
+      }
       console.log('✅ Repair saved:', saved.reportNumber);
 
       notifyAdminNewReport(saved).then(sent => console.log('📤 Admin notification:', sent ? 'sent' : 'no admin registered'))
@@ -3849,7 +3924,9 @@
     if (!confirm('⚠️ ยืนยันการลบเรื่องนี้?\n\nเลขที่: ' + r.reportNumber + '\nสถานะ: ' + (STATUS_TEXT[r.status] || r.status) + '\n\n⚠️ การลบนี้ไม่สามารถกู้คืนได้!')) return;
     modalBusy('deleteModal', true);
     try {
-      await database.ref(DB_PATH + '/' + r.id).remove();
+      const u = {}; u[DB_PATH + '/' + r.id] = null; u[REPORTERS_PATH + '/' + r.id] = null;
+      try { await database.ref().update(u); }
+      catch (e) { if (!isDenied(e)) throw e; await database.ref(DB_PATH + '/' + r.id).remove(); }
       modalBusy('deleteModal', false);
       closeDeleteModal();
       toast('ลบเรื่อง ' + r.reportNumber + ' แล้ว');
