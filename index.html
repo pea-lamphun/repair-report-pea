@@ -684,7 +684,7 @@
   // ================== ระบบแจ้งซ่อม — แยกออกมาจากระบบ Unsafe Report ==================
   //  ใช้ Firebase ชุดเดียวกับ Unsafe Report (ทะเบียนรายชื่อ · LINE Users · รายชื่อ Admin · รหัสหัวหน้าหน่วยงาน ใช้ร่วมกัน)
   //  แต่เก็บเรื่องแจ้งซ่อมแยกไว้ที่ repairs/ — ไม่ปนกับรายงานความปลอดภัยใน reports/
-  const APP_VERSION = '1.1.0';
+  const APP_VERSION = '1.1.1';
   const DB_PATH = 'repairs';          // ที่เก็บเรื่องแจ้งซ่อมของระบบนี้
   const NUM_PREFIX = 'RP';            // เลขที่เรื่อง: RP + ปี(พ.ศ. 2 หลัก)เดือนวัน + ลำดับ 3 หลัก เช่น RP691204001
   const MEETING_DAYS = 30;            // ค้างเกินกี่วัน จึงเข้าวาระประชุมผู้บริหารประจำเดือน
@@ -2509,7 +2509,7 @@
         'ผลพิจารณาผู้บริหาร': r.mgrDecision === 'approve' ? 'เห็นควรดำเนินการแก้ไข/ปรับปรุง' : r.mgrDecision === 'decline' ? 'ไม่เห็นควรดำเนินการแก้ไข/ปรับปรุง' : '',
         'ข้อสั่งการ/เหตุผลผู้บริหาร': r.mgrNote || ''
       });
-      if (state.isAdmin) o['ใบสั่งการ (ลิงก์รูป)'] = imgList(r.mgrDocImages).join('\n');   // ใบสั่งการมีชื่อผู้แจ้ง — เฉพาะ Admin
+      if (state.isAdmin) o['ใบสั่งการ (ลิงก์รูป)'] = imgList(r.mgrDocImages).join('\n');   // ใบสั่งการรุ่นก่อน v1.1.1 มีชื่อผู้แจ้ง — เฉพาะ Admin
       return o;
     });
     const wb = XLSX.utils.book_new();
@@ -3386,8 +3386,9 @@
 
   // ── ใบเสนอพิจารณาสั่งการ (A4) ──
   function mgrFormHtml(r) {
+    // ไม่แสดงชื่อผู้แจ้งในใบสั่งการ — ใบที่ลงนามแล้วจะถูกสแกนกลับเข้าระบบให้หน่วยงานเห็น
+    // ชื่อผู้แจ้งดูได้เฉพาะ Admin ในหน้า Admin (ใช้สอบถามข้อมูลเพิ่มเติม)
     const imgs = imgList(r.images).slice(0, 3);
-    const who = identityOf(r);
     const row = (l, v, cls) => '<tr><th>' + esc(l) + '</th><td' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</td></tr>';
     const box = '<span class="mf-box"></span>';
     const ln = label => '<div class="mf-ln">' + (label ? '<span>' + label + '</span>' : '') + '<i></i></div>';
@@ -3407,7 +3408,6 @@
       '<table class="mf-info">' +
         row('วันที่แจ้ง', esc(fmtDTs(r.createdAt))) +
         row('วันที่พบ', esc(fmtDate(r.incidentDate))) +
-        row('ผู้แจ้ง', esc(reporterDisplay(r)) + (who && who.unit && !isAnonReport(r) ? ' (' + esc(who.unit) + ')' : '')) +
         row('สถานที่ที่ตรวจพบ', esc(r.location || '-')) +
         row('หน่วยงานที่ผู้แจ้งระบุ', esc(respUnitText(r) || 'ไม่ทราบ')) +
         row('รายละเอียด', esc(r.description || '-'), 'mf-desc') +
@@ -3572,7 +3572,7 @@
 
   // ── แสดงใบสั่งการผู้บริหาร (หน่วยงาน / Admin / รายละเอียด) ──
   function mgrDocHtml(r, opt) {
-    const docs = opt && opt.noImages ? [] : imgList(r.mgrDocImages);   // ใบสั่งการมีชื่อผู้แจ้ง — หน้า Dashboard สาธารณะแสดงเฉพาะผลพิจารณา
+    const docs = opt && opt.noImages ? [] : imgList(r.mgrDocImages);   // ใบสั่งการรุ่นก่อน v1.1.1 มีชื่อผู้แจ้ง — หน้า Dashboard สาธารณะแสดงเฉพาะผลพิจารณา
     if (!docs.length && !r.mgrDecision) return '';
     const dec = r.mgrDecision === 'decline' ? '<span class="ur-chip sm bad">ไม่เห็นควรดำเนินการ</span>'
       : r.mgrDecision === 'approve' ? '<span class="ur-chip sm ok">เห็นควรดำเนินการแก้ไข/ปรับปรุง</span>' : '';
